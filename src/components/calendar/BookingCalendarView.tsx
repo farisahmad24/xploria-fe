@@ -194,7 +194,7 @@ export default function BookingCalendarView({ bookings }: BookingCalendarViewPro
             {/* Profile Avatar */}
             <div className="flex items-center gap-2 pl-3 border-l border-slate-100">
               <div className="text-right hidden sm:block">
-                <p className="text-xs font-bold text-slate-800 leading-tight">Siti Rahmawati</p>
+                <p className="text-xs font-bold text-slate-800 leading-tight">Kasir Wisata 1</p>
                 <p className="text-[10px] text-slate-400">Kasir Loket</p>
               </div>
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-[#286EF2] to-sky-400 text-white text-xs font-black shadow-sm">

@@ -48,7 +48,7 @@ export default function DestinationProfileView({
     totalReviews: initialData.totalReviews || 128,
     crowdPrediction: initialData.crowdPrediction || 'Rendah (Pagi) • Sedang (Siang) • Padat / Ramai (Sore: 15.00 - 17.30)',
     recommendation: initialData.recommendation || 'Waktu terbaik berkunjung pukul 15.30 WIB untuk menikmati panorama sunset dan snorkeling.',
-    managerContact: initialData.managerContact || 'Budi Santoso, S.Par (Manajer Operasional)',
+    managerContact: initialData.managerContact || 'Manajer Wisata 1 (Manajer Operasional)',
   });
 
   const [newImage, setNewImage] = useState('');

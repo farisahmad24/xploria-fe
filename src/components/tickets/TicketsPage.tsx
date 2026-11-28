@@ -51,7 +51,7 @@ export default function TicketsPage({
   onUpdateCategories,
   onToast,
   initialTab = 'kelola-tiket',
-  cashierName = 'Siti Rahmawati (Kasir)',
+  cashierName = 'Kasir Wisata 1 (Kasir)',
   currentRole,
 }: TicketsPageProps) {
   const isKasir = currentRole === 'kasir';

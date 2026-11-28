@@ -382,21 +382,28 @@ export function MitraValidationView({
                       {/* Kelengkapan Dokumen */}
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-200/60">
-                            <Check className="h-3 w-3" />
-                            KTP
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-200/60">
-                            <Check className="h-3 w-3" />
-                            NIB/SK
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-200/60">
-                            <Check className="h-3 w-3" />
-                            Bank
-                          </span>
+                          {(item.registration
+                            ? [
+                                'KTP',
+                                ...(item.registration.documents.nib ? ['NIB'] : []),
+                                'NPWP',
+                                'Hak Kelola',
+                              ]
+                            : ['KTP', 'NIB/SK', 'Bank']
+                          ).map((label) => (
+                            <span
+                              key={label}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-200/60"
+                            >
+                              <Check className="h-3 w-3" />
+                              {label}
+                            </span>
+                          ))}
                         </div>
                         <span className="text-[10px] text-slate-400 mt-1 block">
-                          Rekening: {item.documents.bankName}
+                          {item.registration
+                            ? `${Object.keys(item.registration.documents).length} dokumen, ${item.registration.photos.length} foto`
+                            : `Rekening: ${item.documents?.bankName}`}
                         </span>
                       </td>
 

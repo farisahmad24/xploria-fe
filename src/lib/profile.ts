@@ -14,10 +14,10 @@ const PROFILE_KEY_PREFIX = 'ePloria_profile_';
 const NO_ROLE_KEY = 'ePloria_profile_none';
 
 const DEFAULT_ACCOUNT: Record<UserRole, { username: string; email: string }> = {
-  Manajer: { username: 'budi.santoso', email: 'budi.santoso@ploria.id' },
-  admin: { username: 'hasan.alfarisi', email: 'hasan.alfarisi@ploria.id' },
-  kasir: { username: 'siti.rahmawati', email: 'siti.rahmawati@ploria.id' },
-  superadmin: { username: 'raka.daniswara', email: 'raka.superadmin@ploria.id' },
+  Manajer: { username: 'wisata1', email: 'wisata1@xploria.com' },
+  admin: { username: 'admin.wisata1', email: 'admin.wisata1@xploria.com' },
+  kasir: { username: 'kasir.wisata1', email: 'kasir.wisata1@xploria.com' },
+  superadmin: { username: 'superadmin', email: 'superadmin@xploria.com' },
 };
 
 const profileKey = (role: UserRole) => `${PROFILE_KEY_PREFIX}${role}`;
@@ -63,6 +63,13 @@ export function buildSessionProfile(role: UserRole, stored: StoredProfile | null
     title: base.title,
     userRoleName: base.userRoleName,
   };
+}
+
+/** Role akun yang memakai email ini (mengikuti perubahan di "Profil Saya"), atau null. */
+export function findRoleByEmail(email: string): UserRole | null {
+  const target = email.trim().toLowerCase();
+  const roles = Object.keys(DEFAULT_ACCOUNT) as UserRole[];
+  return roles.find((role) => buildSessionProfile(role, getStoredProfile(role)).email.toLowerCase() === target) ?? null;
 }
 
 export function useSessionProfile(role: UserRole): SessionProfile;

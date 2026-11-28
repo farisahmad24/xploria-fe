@@ -55,7 +55,7 @@ export default function BookingForm({
   onCloseOrder,
   onOpenNewSession,
   onViewHistory,
-  cashierName = 'Siti Rahmawati (Kasir)',
+  cashierName = 'Kasir Wisata 1 (Kasir)',
   sessionStartTime = '07:30 WIB',
 }: BookingFormProps) {
   const todayIso = toIsoDate(new Date());

@@ -172,10 +172,10 @@ export default function AuthModal({
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={
                     selectedRole === 'Manajer'
-                      ? 'budi.santoso@Ploria.id'
+                      ? 'wisata1@xploria.com'
                       : selectedRole === 'admin'
-                        ? 'hasan.alfarisi@Ploria.id'
-                        : 'siti.rahma@Ploria.id'
+                        ? 'admin.wisata1@xploria.com'
+                        : 'kasir.wisata1@xploria.com'
                   }
                   className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-ocean-500 focus:outline-none focus:ring-4 focus:ring-ocean-50"
                 />

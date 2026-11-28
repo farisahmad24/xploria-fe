@@ -161,7 +161,7 @@ export function createBooking(
     paymentMethod: draft.paymentMethod,
     createdAt: now.toISOString(),
     validatedAt: isHariIni ? now.toISOString() : null,
-    cashierName: cashierName || 'Siti Rahmawati (Kasir)',
+    cashierName: cashierName || 'Kasir Wisata 1 (Kasir)',
   };
 }
 

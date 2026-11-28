@@ -27,7 +27,8 @@ export default function DocumentPreviewModal({
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [rotation, setRotation] = useState<number>(0);
 
-  if (!isOpen) return null;
+  const documents = mitra.documents;
+  if (!isOpen || !documents) return null;
 
   const getDocDetails = () => {
     switch (activeDocType) {
@@ -41,31 +42,31 @@ export default function DocumentPreviewModal({
           nameValue: mitra.pic.fullName,
           docType: 'KTP Elektronik Republik Indonesia',
           statusCheck: 'NIK sesuai dengan nama pemohon',
-          imageUrl: mitra.documents.ktpUrl,
+          imageUrl: documents.ktpUrl,
         };
       case 'nib':
         return {
           title: 'Dokumen Legalitas & Izin Usaha / SK Pokdarwis',
-          badge: mitra.documents.documentType,
+          badge: documents.documentType,
           numberLabel: 'Nomor Registrasi / Izin',
-          numberValue: mitra.documents.nibNumber,
+          numberValue: documents.nibNumber,
           nameLabel: 'Nama Badan / Destinasi',
           nameValue: mitra.destinationName,
-          docType: `${mitra.documents.documentType} (Diterbitkan ${mitra.documents.issueDate})`,
+          docType: `${documents.documentType} (Diterbitkan ${documents.issueDate})`,
           statusCheck: 'Dokumen berstatus berlaku sah secara hukum',
-          imageUrl: mitra.documents.nibUrl,
+          imageUrl: documents.nibUrl,
         };
       case 'bank':
         return {
           title: 'Buku Tabungan / Rekening Bank Pencairan Tiket',
           badge: 'Rekening Resmi Pencairan',
           numberLabel: 'Nomor Rekening',
-          numberValue: mitra.documents.bankAccountNumber,
+          numberValue: documents.bankAccountNumber,
           nameLabel: 'Nama Pemilik Rekening',
-          nameValue: mitra.documents.bankAccountHolder,
-          docType: mitra.documents.bankName,
+          nameValue: documents.bankAccountHolder,
+          docType: documents.bankName,
           statusCheck: 'Telah terverifikasi bank kliring BI-FAST',
-          imageUrl: mitra.documents.bankBookUrl,
+          imageUrl: documents.bankBookUrl,
         };
     }
   };

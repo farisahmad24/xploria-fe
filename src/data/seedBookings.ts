@@ -28,7 +28,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'qris',
     createdAt: '2026-11-11T08:15:00.000Z',
     validatedAt: '2026-11-11T08:15:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-2',
@@ -48,7 +48,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'cash',
     createdAt: '2026-11-11T09:30:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-3',
@@ -68,7 +68,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'cash',
     createdAt: '2026-11-11T10:10:00.000Z',
     validatedAt: '2026-11-11T10:10:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-4',
@@ -88,7 +88,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'transfer',
     createdAt: '2026-11-11T11:20:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-5',
@@ -111,7 +111,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'transfer',
     createdAt: '2026-11-11T13:45:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-6',
@@ -126,7 +126,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'qris',
     createdAt: '2026-11-11T14:10:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-7',
@@ -144,7 +144,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'cash',
     createdAt: '2026-11-11T14:35:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-8',
@@ -159,7 +159,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'qris',
     createdAt: '2026-11-09T10:00:00.000Z',
     validatedAt: '2026-11-11T09:15:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-9',
@@ -174,7 +174,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'qris',
     createdAt: '2026-11-11T15:00:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-10',
@@ -189,7 +189,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'transfer',
     createdAt: '2026-11-08T16:20:00.000Z',
     validatedAt: '2026-11-11T10:45:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   // ─── Data hari ini (2026-11-26) ───────────────────────────────────────────
   {
@@ -213,7 +213,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'qris',
     createdAt: '2026-11-26T08:15:00.000Z',
     validatedAt: '2026-11-26T08:15:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-12',
@@ -233,7 +233,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'cash',
     createdAt: '2026-11-26T10:10:00.000Z',
     validatedAt: '2026-11-26T10:10:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-13',
@@ -256,7 +256,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'cash',
     createdAt: '2026-11-26T14:35:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-14',
@@ -276,7 +276,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'qris',
     createdAt: '2026-11-26T10:00:00.000Z',
     validatedAt: '2026-11-26T10:00:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-15',
@@ -296,7 +296,7 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'qris',
     createdAt: '2026-11-26T15:00:00.000Z',
     validatedAt: null,
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
   {
     id: 'seed-16',
@@ -319,6 +319,6 @@ export const seedBookings: mendatang[] = [
     paymentMethod: 'transfer',
     createdAt: '2026-11-26T07:30:00.000Z',
     validatedAt: '2026-11-26T07:30:00.000Z',
-    cashierName: 'Siti Rahmawati (Kasir)',
+    cashierName: 'Kasir Wisata 1 (Kasir)',
   },
 ];

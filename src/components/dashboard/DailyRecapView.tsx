@@ -53,7 +53,7 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
     .reduce((sum, b) => sum + b.total, 0);
 
   const handleExecuteCloseOrder = () => {
-    const recap = generateCloseOrderRecap(bookings, 'M. Hasan Al-Farisi (Admin)', sessionStartTime, new Date());
+    const recap = generateCloseOrderRecap(bookings, 'Admin Wisata 1 (Admin)', sessionStartTime, new Date());
     setIsSessionOpen(false);
     setConfirmModalOpen(false);
     setActiveRecapModal(recap);
@@ -191,7 +191,7 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
           <button
             type="button"
             onClick={() => {
-              const recap = generateCloseOrderRecap(bookings, 'M. Hasan Al-Farisi (Admin)', sessionStartTime, new Date());
+              const recap = generateCloseOrderRecap(bookings, 'Admin Wisata 1 (Admin)', sessionStartTime, new Date());
               setActiveRecapModal(recap);
             }}
             className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-ocean-50 py-2.5 text-xs font-bold text-ocean-700 transition hover:bg-ocean-100"
@@ -264,7 +264,7 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
         onClose={() => setConfirmModalOpen(false)}
         onConfirm={handleExecuteCloseOrder}
         bookings={bookings}
-        cashierName="M. Hasan Al-Farisi (Admin)"
+        cashierName="Admin Wisata 1 (Admin)"
       />
 
       {/* Automatic Recap Modal */}

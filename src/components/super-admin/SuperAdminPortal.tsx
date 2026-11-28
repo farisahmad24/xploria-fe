@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { initialMitraAccounts, initialAuditLogs } from '../../data/seedSuperAdmin';
+import {
+  addAuditLogEntry,
+  addSimulatedMitra,
+  saveReview,
+  useAuditLogs,
+  useMitraList,
+  type MitraReview,
+} from '@/lib/mitraRegistration';
 import { MitraAccount, AuditLogEntry, SuperAdminTab } from '../../types/superAdmin';
 import { SuperAdminLayout } from './SuperAdminLayout';
 import { MitraValidationView } from './MitraValidationView';
 import { AuditLogView } from './AuditLogView';
-import { MitraInspectionDrawer } from './MitraInspectionDrawer';
+import { MitraInspectionPage } from './MitraInspectionPage';
 import { NewMitraModal } from './NewMitraModal';
 import BugReportsAdminView from '@/components/bug-report/BugReportsAdminView';
 import ProfilePage from '@/components/profile/ProfilePage';
@@ -18,15 +25,27 @@ interface SuperAdminPortalProps {
 
 export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('validasi-mitra');
-  const [mitraList, setMitraList] = useState<MitraAccount[]>(initialMitraAccounts);
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(initialAuditLogs);
-  const [selectedMitra, setSelectedMitra] = useState<MitraAccount | null>(null);
+  const mitraList = useMitraList();
+  const auditLogs = useAuditLogs();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedMitra = mitraList.find((m) => m.id === selectedId) ?? null;
   const [isNewMitraModalOpen, setIsNewMitraModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3200);
+  };
+
+  // Pindah menu selalu menutup halaman pemeriksaan
+  const selectTab = (tab: SuperAdminTab) => {
+    setSelectedId(null);
+    setActiveTab(tab);
+  };
+
+  const inspectMitra = (mitra: MitraAccount) => {
+    setSelectedId(mitra.id);
+    window.scrollTo({ top: 0 });
   };
 
   // Jumlah mitra berstatus PENDING
@@ -53,7 +72,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
     reason: string,
     details?: string
   ) => {
-    const newLog: AuditLogEntry = {
+    addAuditLogEntry({
       id: `LOG-${Date.now().toString().slice(-6)}`,
       timestamp: new Date().toISOString(),
       executorId: currentAdmin.id,
@@ -66,175 +85,84 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
       newStatus,
       reason,
       details,
-    };
-    setAuditLogs((prev) => [newLog, ...prev]);
+    });
+  };
+
+  // Menyimpan keputusan atas satu mitra beserta jejak auditnya
+  const decide = (
+    mitraId: string,
+    actionType: AuditLogEntry['actionType'],
+    review: Omit<MitraReview, 'reviewedAt' | 'reviewedBy'>,
+    reason: string,
+    details: string,
+    successMessage: (name: string) => string
+  ) => {
+    const target = mitraList.find((m) => m.id === mitraId);
+    if (!target) return;
+
+    const saved = saveReview(mitraId, {
+      ...review,
+      reviewedAt: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+      reviewedBy: currentAdmin.name,
+    });
+    if (!saved) {
+      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.');
+      return;
+    }
+    addAuditLog(actionType, target, target.status, review.status, reason, details);
+    showToast(successMessage(target.destinationName));
   };
 
   // Aksi 1: Setujui & Aktifkan Mitra
-  const handleApproveMitra = (mitraId: string) => {
-    const target = mitraList.find((m) => m.id === mitraId);
-    if (!target) return;
-
-    const prevStatus = target.status;
-    const nowIso = new Date().toISOString();
-
-    setMitraList((prev) =>
-      prev.map((m) =>
-        m.id === mitraId
-          ? {
-            ...m,
-            status: 'ACTIVE',
-            verifiedAt: nowIso,
-            verifiedBy: currentAdmin.name,
-            rejectionReason: undefined,
-          }
-          : m
-      )
-    );
-
-    addAuditLog(
+  const handleApproveMitra = (mitraId: string) =>
+    decide(
+      mitraId,
       'APPROVE',
-      target,
-      prevStatus,
-      'ACTIVE',
+      { status: 'ACTIVE' },
       'Persetujuan & Pengaktifan Akun Mitra',
-      'Seluruh dokumen legalitas (KTP PIC, Izin/NIB, Rekening Bank) telah diperiksa dan dinyatakan memenuhi standar kepatuhan operasional Xploria.'
+      'Dokumen telah diperiksa dan dinyatakan memenuhi syarat operasional Xploria.',
+      (name) => `Mitra "${name}" berhasil disetujui & diaktifkan.`
     );
-
-    // Refresh selected drawer jika terbuka
-    setSelectedMitra((prev) =>
-      prev && prev.id === mitraId
-        ? {
-          ...prev,
-          status: 'ACTIVE',
-          verifiedAt: nowIso,
-          verifiedBy: currentAdmin.name,
-          rejectionReason: undefined,
-        }
-        : null
-    );
-
-    showToast(`Mitra "${target.destinationName}" berhasil disetujui & diaktifkan.`);
-  };
 
   // Aksi 2: Tolak Pendaftaran Mitra
-  const handleRejectMitra = (mitraId: string, reason: string, notes?: string) => {
-    const target = mitraList.find((m) => m.id === mitraId);
-    if (!target) return;
-
-    const prevStatus = target.status;
-
-    setMitraList((prev) =>
-      prev.map((m) =>
-        m.id === mitraId
-          ? {
-            ...m,
-            status: 'REJECTED',
-            rejectionReason: `${reason}${notes ? ` - Catatan: ${notes}` : ''}`,
-          }
-          : m
-      )
-    );
-
-    addAuditLog(
+  const handleRejectMitra = (mitraId: string, reason: string, notes?: string) =>
+    decide(
+      mitraId,
       'REJECT',
-      target,
-      prevStatus,
-      'REJECTED',
+      { status: 'REJECTED', rejectionReason: reason, rejectionNote: notes },
       `Penolakan Berkas: ${reason}`,
-      notes ? `Catatan wajib revisi untuk mitra: "${notes}"` : 'Dokumen tidak memenuhi kelayakan legalitas.'
+      notes ? `Catatan wajib revisi untuk mitra: "${notes}"` : 'Dokumen tidak memenuhi kelayakan legalitas.',
+      (name) => `Pendaftaran mitra "${name}" telah ditolak & berkas dikembalikan.`
     );
-
-    setSelectedMitra(null);
-    showToast(`Pendaftaran mitra "${target.destinationName}" telah ditolak & berkas dikembalikan.`);
-  };
 
   // Aksi 3: Bekukan Akun Mitra (Suspend)
-  const handleSuspendMitra = (mitraId: string, reason: string) => {
-    const target = mitraList.find((m) => m.id === mitraId);
-    if (!target) return;
-
-    const prevStatus = target.status;
-
-    setMitraList((prev) =>
-      prev.map((m) =>
-        m.id === mitraId
-          ? {
-            ...m,
-            status: 'SUSPENDED',
-            rejectionReason: `Dibekukan: ${reason}`,
-          }
-          : m
-      )
-    );
-
-    addAuditLog(
+  const handleSuspendMitra = (mitraId: string, reason: string) =>
+    decide(
+      mitraId,
       'SUSPEND',
-      target,
-      prevStatus,
-      'SUSPENDED',
+      { status: 'SUSPENDED', suspensionReason: reason },
       `Pembekuan Akun Operasional: ${reason}`,
-      'Akses loket dan Dasbor sementara ditangguhkan atas wewenang Super Admin.'
+      'Akses loket dan Dasbor sementara ditangguhkan atas wewenang Super Admin.',
+      (name) => `Akun mitra "${name}" telah dibekukan.`
     );
-
-    setSelectedMitra((prev) =>
-      prev && prev.id === mitraId
-        ? {
-          ...prev,
-          status: 'SUSPENDED',
-          rejectionReason: `Dibekukan: ${reason}`,
-        }
-        : null
-    );
-
-    showToast(`Akun mitra "${target.destinationName}" telah dibekukan.`);
-  };
 
   // Aksi 4: Aktifkan Kembali Akun (Reactivate)
-  const handleReactivateMitra = (mitraId: string) => {
-    const target = mitraList.find((m) => m.id === mitraId);
-    if (!target) return;
-
-    const prevStatus = target.status;
-
-    setMitraList((prev) =>
-      prev.map((m) =>
-        m.id === mitraId
-          ? {
-            ...m,
-            status: 'ACTIVE',
-            rejectionReason: undefined,
-          }
-          : m
-      )
-    );
-
-    addAuditLog(
+  const handleReactivateMitra = (mitraId: string) =>
+    decide(
+      mitraId,
       'REACTIVATE',
-      target,
-      prevStatus,
-      'ACTIVE',
+      { status: 'ACTIVE' },
       'Pemulihan Status Akun Mitra Aktif',
-      'Pembekuan dicabut setelah Manajer menyelesaikan verifikasi lanjutan.'
+      'Pembekuan dicabut setelah Manajer menyelesaikan verifikasi lanjutan.',
+      (name) => `Akun mitra "${name}" berhasil dipulihkan & aktif kembali.`
     );
-
-    setSelectedMitra((prev) =>
-      prev && prev.id === mitraId
-        ? {
-          ...prev,
-          status: 'ACTIVE',
-          rejectionReason: undefined,
-        }
-        : null
-    );
-
-    showToast(`Akun mitra "${target.destinationName}" berhasil dipulihkan & aktif kembali.`);
-  };
 
   // Aksi 5: Simulasi Pendaftaran Mitra Baru
   const handleAddMitra = (newMitra: MitraAccount) => {
-    setMitraList((prev) => [newMitra, ...prev]);
-
+    if (!addSimulatedMitra(newMitra)) {
+      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.');
+      return;
+    }
     addAuditLog(
       'REGISTER',
       newMitra,
@@ -248,20 +176,35 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   return (
     <SuperAdminLayout
       activeTab={activeTab}
-      onSelectTab={setActiveTab}
+      onSelectTab={selectTab}
       pendingCount={pendingCount}
       openBugCount={openBugCount}
       profile={sessionProfile}
-      onOpenProfile={() => setActiveTab('profil')}
+      onOpenProfile={() => selectTab('profil')}
       onLogout={onLogout}
     >
-      {/* Tampilan 1: Validasi Mitra Wisata */}
+      {/* Tampilan 1: Validasi Mitra Wisata. Daftar hanya disembunyikan agar filternya tidak hilang. */}
       {activeTab === 'validasi-mitra' && (
-        <MitraValidationView
-          mitraList={mitraList}
-          onInspectMitra={(mitra) => setSelectedMitra(mitra)}
-          onOpenSimulationModal={() => setIsNewMitraModalOpen(true)}
-        />
+        <>
+          <div className={selectedMitra ? 'hidden' : undefined}>
+            <MitraValidationView
+              mitraList={mitraList}
+              onInspectMitra={inspectMitra}
+              onOpenSimulationModal={() => setIsNewMitraModalOpen(true)}
+            />
+          </div>
+          {selectedMitra && (
+            <MitraInspectionPage
+              key={selectedMitra.id}
+              mitra={selectedMitra}
+              onBack={() => setSelectedId(null)}
+              onApprove={handleApproveMitra}
+              onReject={handleRejectMitra}
+              onSuspend={handleSuspendMitra}
+              onReactivate={handleReactivateMitra}
+            />
+          )}
+        </>
       )}
 
       {/* Tampilan 2: Audit Log Sistem */}
@@ -272,17 +215,6 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
 
       {/* Tampilan 4: Profil Saya */}
       {activeTab === 'profil' && <ProfilePage role="superadmin" onToast={showToast} />}
-
-      {/* Drawer Inspeksi & Aksi Verifikasi */}
-      <MitraInspectionDrawer
-        mitra={selectedMitra}
-        isOpen={!!selectedMitra}
-        onClose={() => setSelectedMitra(null)}
-        onApprove={handleApproveMitra}
-        onReject={handleRejectMitra}
-        onSuspend={handleSuspendMitra}
-        onReactivate={handleReactivateMitra}
-      />
 
       {/* Modal Simulasi Pendaftaran Mitra Baru */}
       <NewMitraModal

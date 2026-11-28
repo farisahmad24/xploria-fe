@@ -15,6 +15,8 @@ import ReviewsView from '@/components/reviews/ReviewsView';
 import StaffManagementView from '@/components/staff/StaffManagementView';
 import BookingCalendarView from '@/components/calendar/BookingCalendarView';
 import LoginPage from '@/components/auth/LoginPage';
+import MitraRegistrationPage from '@/components/auth/MitraRegistrationPage';
+import MitraStatusPage from '@/components/auth/MitraStatusPage';
 import SuperAdminPortal from '@/components/super-admin/SuperAdminPortal';
 import ProfilePage from '@/components/profile/ProfilePage';
 import BugReportPage from '@/components/bug-report/BugReportPage';
@@ -69,6 +71,11 @@ function App() {
     if (saved === 'kasir') return 'kasir-dash';
     if (saved === 'superadmin') return 'validasi-mitra';
     return 'mo-dash';
+  });
+
+  // Tampilan sebelum login: halaman masuk, form pengajuan mitra, atau status pengajuan
+  const [authView, setAuthView] = useState<{ page: 'login' | 'register' } | { page: 'status'; email: string }>({
+    page: 'login',
   });
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -205,11 +212,30 @@ function App() {
     );
   };
 
-  // If user is not logged in, render LoginPage
+  // If user is not logged in, render LoginPage / pengajuan mitra
   if (!currentRole) {
+    const showLogin = () => setAuthView({ page: 'login' });
+    const showStatus = (email: string) => setAuthView({ page: 'status', email });
+
     return (
       <>
-        <LoginPage onLogin={handleLogin} />
+        {authView.page === 'login' && (
+          <LoginPage
+            onLogin={handleLogin}
+            onRegister={() => setAuthView({ page: 'register' })}
+            onShowStatus={showStatus}
+          />
+        )}
+        {authView.page === 'register' && (
+          <MitraRegistrationPage onBackToLogin={showLogin} onSubmitted={showStatus} />
+        )}
+        {authView.page === 'status' && (
+          <MitraStatusPage
+            email={authView.email}
+            onBackToLogin={showLogin}
+            onResubmit={() => setAuthView({ page: 'register' })}
+          />
+        )}
         {toast && (
           <div
             key={toast.id}

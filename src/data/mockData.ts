@@ -10,8 +10,8 @@ import type {
 export const initialStaffMembers: StaffMember[] = [
   {
     id: 'st-01',
-    name: 'Budi Santoso, S.Par',
-    email: 'budi.santoso@Ploria.id',
+    name: 'Manajer Wisata 1',
+    email: 'wisata1@xploria.com',
     phone: '0812-3456-7890',
     role: 'Manager Operasional',
     status: 'aktif',
@@ -19,8 +19,8 @@ export const initialStaffMembers: StaffMember[] = [
   },
   {
     id: 'st-02',
-    name: 'M. Hasan Al-Farisi',
-    email: 'hasan.alfarisi@Ploria.id',
+    name: 'Admin Wisata 1',
+    email: 'admin.wisata1@xploria.com',
     phone: '0813-9876-5432',
     role: 'Admin Manajer',
     status: 'aktif',
@@ -28,8 +28,8 @@ export const initialStaffMembers: StaffMember[] = [
   },
   {
     id: 'st-03',
-    name: 'Siti Rahmawati',
-    email: 'siti.rahma@Ploria.id',
+    name: 'Kasir Wisata 1',
+    email: 'kasir.wisata1@xploria.com',
     phone: '0856-1122-3344',
     role: 'Petugas Kasir Tiket',
     status: 'aktif',
@@ -37,8 +37,8 @@ export const initialStaffMembers: StaffMember[] = [
   },
   {
     id: 'st-04',
-    name: 'Ahmad Fauzi',
-    email: 'ahmad.fauzi@Ploria.id',
+    name: 'Kasir 2 Wisata 1',
+    email: 'kasir2.wisata1@xploria.com',
     phone: '0878-5566-7788',
     role: 'Petugas Kasir Tiket',
     status: 'aktif',
@@ -46,8 +46,8 @@ export const initialStaffMembers: StaffMember[] = [
   },
   {
     id: 'st-05',
-    name: 'Dewi Lestari',
-    email: 'dewi.lestari@Ploria.id',
+    name: 'Petugas Gerbang Wisata 1',
+    email: 'gerbang.wisata1@xploria.com',
     phone: '0819-2233-4455',
     role: 'Petugas Validasi Lapangan',
     status: 'aktif',
@@ -132,7 +132,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Honor petugas kebersihan & keamanan loket minggu ke-1',
     amount: 8500000,
     date: '08 Nov 2026',
-    approvedBy: 'Budi Santoso',
+    approvedBy: 'Manajer Wisata 1',
   },
   {
     id: 'exp-2',
@@ -140,7 +140,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Tagihan PLN penerangan pantai dan pos tiket',
     amount: 2350000,
     date: '06 Nov 2026',
-    approvedBy: 'Budi Santoso',
+    approvedBy: 'Manajer Wisata 1',
   },
   {
     id: 'exp-3',
@@ -148,7 +148,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Pengadaan tempat sampah organik dan kantong daur ulang',
     amount: 1200000,
     date: '04 Nov 2026',
-    approvedBy: 'M. Hasan',
+    approvedBy: 'Admin Wisata 1',
   },
   {
     id: 'exp-4',
@@ -156,7 +156,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Servis pelampung safety & gazebo dermaga pantai',
     amount: 3400000,
     date: '02 Nov 2026',
-    approvedBy: 'M. Hasan',
+    approvedBy: 'Admin Wisata 1',
   },
 ];
 
@@ -194,7 +194,7 @@ export const initialDestinationInfo: DestinationInfo = {
   // 8. Kontak Manajer
   contactPhone: '+62 812-3456-7890 / (021) 7890-4321',
   contactEmail: 'info@ploria.id',
-  managerContact: 'Budi Santoso, S.Par (Manajer Operasional Wisata - 0812-9876-5432)',
+  managerContact: 'Manajer Wisata 1 (Manajer Operasional Wisata - 0812-9876-5432)',
   // 9. Pilihan tiket (harga terendah/penawaran terbaik)
   lowestTicketPrice: 15000,
   bestOffer: 'Mulai dari Rp 15.000 / orang (Diskon 10% untuk Paket Keluarga Bahari)',
@@ -224,7 +224,7 @@ export const initialReviews: VisitorReview[] = [
     comment:
       'Pantainya sangat bersih dan fasilitas gazebonya nyaman sekali! Sistem tiket QR-nya juga sangat cepat, tidak perlu antre panjang di pintu masuk.',
     reply: {
-      author: 'Budi Santoso',
+      author: 'Manajer Wisata 1',
       role: 'Manager Operasional',
       message:
         'Terima kasih banyak atas kunjungannya Mas Rendra! Senang mendengar liburan keluarga Anda menyenangkan di Ploria.',
@@ -240,7 +240,7 @@ export const initialReviews: VisitorReview[] = [
     comment:
       'Pemandangan sunset dari dermaga luar biasa indahnya. Saran saya mohon ditambah penunjuk arah ke toilet di area barat pantai.',
     reply: {
-      author: 'M. Hasan Al-Farisi',
+      author: 'Admin Wisata 1',
       role: 'Admin Manajer',
       message:
         'Terima kasih atas saran berharga Mbak Citra. Tim kami sedang memasang papan petunjuk arah tambahan di zona barat minggu ini.',
@@ -274,7 +274,7 @@ export const initialReviews: VisitorReview[] = [
     comment:
       'Pemandangan alam pantai luar biasa indah. Namun saat jam sibuk akhir pekan antrean di toilet umum dan mushola cukup panjang. Perlu penambahan fasilitas sanitasi.',
     reply: {
-      author: 'M. Hasan Al-Farisi',
+      author: 'Admin Wisata 1',
       role: 'Admin Manajer',
       message:
         'Terima kasih banyak atas evaluasinya Pak Bambang. Kami sedang menjadwalkan pembangunan fasilitas bilas dan toilet tambahan di sisi timur pantai.',

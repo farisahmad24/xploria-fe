@@ -9,7 +9,7 @@ export default {
       description: "Setelah transaksi berhasil, struk tidak tercetak otomatis.",
       screenshotDataUrl: null,
       status: "pending",
-      reporter: { role: "kasir", name: "Siti Rahmawati", username: "siti.rahmawati" },
+      reporter: { role: "kasir", name: "Kasir Wisata 1", username: "kasir.wisata1" },
       createdAt: "2026-11-24T09:14:00+07:00",
       updatedAt: "2026-11-24T09:14:00+07:00",
       response: null,

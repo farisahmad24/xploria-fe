@@ -74,7 +74,7 @@ export default function ReportsView({
       description: newExpenseDesc,
       amount,
       date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
-      approvedBy: 'M. Hasan',
+      approvedBy: 'Admin Wisata 1',
     };
     onUpdateExpenses([newExp, ...expenses]);
     setAddExpenseView(false);
@@ -640,7 +640,7 @@ export default function ReportsView({
               </div>
               <div>
                 <p>
-                  <strong className="text-slate-900">Penanggung Jawab:</strong> Budi Santoso, S.Par
+                  <strong className="text-slate-900">Penanggung Jawab:</strong> Manajer Wisata 1
                 </p>
                 <p>
                   <strong className="text-slate-900">Status Dokumen:</strong> RESMI & DISETUJUI
@@ -711,7 +711,7 @@ export default function ReportsView({
                 <p>Mengetahui,</p>
                 <p className="font-semibold text-slate-900">Admin MANAJER</p>
                 <div className="h-20" />
-                <p className="font-bold underline text-slate-900">M. Hasan Al-Farisi</p>
+                <p className="font-bold underline text-slate-900">Admin Wisata 1</p>
                 <p className="text-[11px] text-slate-500">NIP: 19850412 201001 1 002</p>
               </div>
 
@@ -719,7 +719,7 @@ export default function ReportsView({
                 <p>Disetujui oleh,</p>
                 <p className="font-semibold text-slate-900">Manager Operasional Wisata</p>
                 <div className="h-20" />
-                <p className="font-bold underline text-slate-900">Budi Santoso, S.Par</p>
+                <p className="font-bold underline text-slate-900">Manajer Wisata 1</p>
                 <p className="text-[11px] text-slate-500">NIP: 19800723 200502 1 001</p>
               </div>
             </div>

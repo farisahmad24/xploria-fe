@@ -1,3 +1,5 @@
+import type { MitraRegistration } from './mitraRegistration';
+
 export type MitraStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
 
 export type MitraCategory =
@@ -37,13 +39,15 @@ export interface MitraAccount {
   district: string;
   city: string;
   province: string;
-  coordinates: string;
+  coordinates?: string;
   registrationDate: string;
   status: MitraStatus;
   pic: MitraPIC;
-  documents: MitraDocument;
-  description: string;
-  ticketPriceRange: string;
+  /** Data contoh / simulasi. Pengajuan dari form memakai `registration`. */
+  documents?: MitraDocument;
+  registration?: MitraRegistration;
+  description?: string;
+  ticketPriceRange?: string;
   rejectionReason?: string;
   rejectionNote?: string;
   suspensionReason?: string;
@@ -51,18 +55,21 @@ export interface MitraAccount {
   reviewedBy?: string;
 }
 
+export type AuditAction = 'APPROVE' | 'REJECT' | 'SUSPEND' | 'REACTIVATE' | 'REGISTER';
+
 export interface AuditLogEntry {
   id: string;
-  timestamp: string;
+  timestamp: string; // ISO 8601
+  executorId: string;
   executorName: string;
-  executorRole: string;
-  targetMitraId: string;
-  targetMitraName: string;
-  previousStatus: MitraStatus;
+  executorEmail: string;
+  actionType: AuditAction;
+  mitraId: string;
+  mitraName: string;
+  previousStatus?: MitraStatus;
   newStatus: MitraStatus;
-  action: string;
-  reason?: string;
-  notes?: string;
+  reason: string;
+  details?: string;
 }
 
 export type SuperAdminTab = 'validasi-mitra' | 'audit-log' | 'laporan-bug' | 'profil';

@@ -1,83 +1,57 @@
-import { useState } from 'react';
-import {
-  ArrowRight,
-  Contact,
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
-  ShieldCheck,
-  Sparkles,
-  User,
-  UserCheck,
-  X,
-} from 'lucide-react';
-import SlantedTicket from '@/components/common/SlantedTicket';
+import { useState, type FormEvent } from 'react';
+import { ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
+import { findRegistrationByEmail, getReview } from '@/lib/mitraRegistration';
+import { findRoleByEmail, hashPassword, verifyPassword } from '@/lib/profile';
 import type { UserRole } from '@/types/roles';
-
-type AuthMode = 'login' | 'register';
 
 type LoginPageProps = {
   onLogin: (role: UserRole) => void;
+  onRegister: () => void;
+  onShowStatus: (email: string) => void;
 };
 
-export default function LoginPage({ onLogin }: LoginPageProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('Manajer');
-  const [email, setEmail] = useState('budi.santoso@ploria.id');
-  const [password, setPassword] = useState('password123');
-  const [firstName, setFirstName] = useState('Budi');
-  const [lastName, setLastName] = useState('Santoso');
+const WRONG_CREDENTIALS = 'Email atau password salah.';
+
+export default function LoginPage({ onLogin, onRegister, onShowStatus }: LoginPageProps) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showRoleModal, setShowRoleModal] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
+  const [error, setError] = useState('');
+  const [checking, setChecking] = useState(false);
 
-  const handleRoleSelect = (role: UserRole) => {
-    setSelectedRole(role);
-    if (role === 'Manajer') {
-      setEmail('budi.santoso@ploria.id');
-      setFirstName('Budi');
-      setLastName('Santoso');
-    } else if (role === 'admin') {
-      setEmail('hasan.alfarisi@ploria.id');
-      setFirstName('M. Hasan');
-      setLastName('Al-Farisi');
-    } else if (role === 'kasir') {
-      setEmail('siti.rahma@ploria.id');
-      setFirstName('Siti');
-      setLastName('Rahmawati');
-    } else if (role === 'superadmin') {
-      setEmail('raka.superadmin@ploria.id');
-      setFirstName('Raka');
-      setLastName('Daniswara');
+  /** Mengembalikan pesan galat, atau '' jika berhasil masuk. Simulasi: belum ada backend. */
+  const signIn = async (): Promise<string> => {
+    const role = findRoleByEmail(email);
+    if (role) {
+      if (!(await verifyPassword(role, password))) return WRONG_CREDENTIALS;
+      onLogin(role);
+      return '';
     }
+
+    const registration = findRegistrationByEmail(email);
+    if (!registration) return WRONG_CREDENTIALS;
+    if (!registration.passwordHash) {
+      return 'Pengajuan ini dibuat sebelum password disimpan. Silakan ajukan ulang.';
+    }
+    if ((await hashPassword(password)) !== registration.passwordHash) return WRONG_CREDENTIALS;
+    // Mitra mengikuti keputusan Super Admin: hanya yang aktif masuk dasbor Manajer.
+    if (getReview(registration).status === 'ACTIVE') onLogin('Manajer');
+    else onShowStatus(registration.email);
+    return '';
   };
 
-  const handleDirectLogin = (role: UserRole) => {
-    handleRoleSelect(role);
-    setShowRoleModal(false);
-    onLogin(role);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (mode === 'register') {
-      setToastMessage(
-        `Registrasi akun ${firstName} ${lastName} berhasil! Masuk ke sistem sebagai ${selectedRole === 'Manajer'
-          ? 'MANAJER'
-          : selectedRole === 'admin'
-            ? 'ADMIN '
-            : selectedRole === 'kasir'
-              ? 'Kasir / Loket Tiket'
-              : 'Super Admin Pusat'
-        }`
-      );
-      setTimeout(() => {
-        onLogin(selectedRole);
-      }, 1000);
-    } else {
-      onLogin(selectedRole);
+    if (checking) return;
+    setChecking(true);
+    try {
+      setError(await signIn());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal masuk.');
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -103,76 +77,22 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             {/* Header Titles */}
             <div className="mt-7 sm:mt-8">
               <span className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                {mode === 'register' ? 'MULAI SECARA GRATIS' : 'SELAMAT DATANG'}
+                SELAMAT DATANG
               </span>
               <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl lg:text-[34px] tracking-tight leading-tight">
-                {mode === 'register' ? 'Buat akun baru' : 'Masuk ke akun'}
+                Masuk ke akun
                 <span className="text-[#286EF2]">.</span>
               </h1>
               <p className="mt-1.5 text-xs sm:text-sm text-slate-500">
-                {mode === 'register' ? (
-                  <>
-                    Sudah Memiliki Akun?{' '}
-                    <button
-                      type="button"
-                      onClick={() => setMode('login')}
-                      className="font-bold text-[#286EF2] hover:underline"
-                    >
-                      Masuk
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    Belum punya akun?{' '}
-                    <button
-                      type="button"
-                      onClick={() => setMode('register')}
-                      className="font-bold text-[#286EF2] hover:underline"
-                    >
-                      Buat akun
-                    </button>
-                  </>
-                )}
+                Pengelola wisata baru?{' '}
+                <button type="button" onClick={onRegister} className="font-bold text-[#286EF2] hover:underline">
+                  Ajukan jadi mitra
+                </button>
               </p>
             </div>
 
             {/* Form Fields Container */}
             <form onSubmit={handleSubmit} className="mt-5 space-y-3">
-              {/* If Register Mode: First Name & Last Name (2 Cols) */}
-              {mode === 'register' ? (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div className="relative rounded-2xl bg-[#F4F7FC] px-4 py-2 border border-transparent transition-all focus-within:border-[#286EF2] focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-100/60">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Nama depan
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder="e.g. Budi"
-                      className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none"
-                    />
-                    <Contact className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400/80 pointer-events-none" />
-                  </div>
-
-                  <div className="relative rounded-2xl bg-[#F4F7FC] px-4 py-2 border border-transparent transition-all focus-within:border-[#286EF2] focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-100/60">
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Nama belakang
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder="e.g. Santoso"
-                      className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none"
-                    />
-                    <Contact className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400/80 pointer-events-none" />
-                  </div>
-                </div>
-              ) : null}
-
               {/* Email Field */}
               <div className="relative rounded-2xl bg-[#F4F7FC] px-4 py-2 border border-transparent transition-all focus-within:border-[#286EF2] focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-100/60">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -182,8 +102,12 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@ploria.id"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="nama@xploria.com"
+                  autoComplete="username"
                   className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none pr-6"
                 />
                 <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400/80 pointer-events-none" />
@@ -198,7 +122,11 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError('');
+                  }}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none pr-6"
                 />
@@ -212,121 +140,37 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                 </button>
               </div>
 
-              {/* Role Selection Field */}
-              <div className="relative rounded-2xl bg-[#F4F7FC] px-4 py-2 border border-transparent transition-all focus-within:border-[#286EF2] focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-100/60">
-                <div className="flex items-center justify-between">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Role Akun (Hak Akses)
-                  </label>
-                  <span className="text-[10px] font-semibold text-[#286EF2]">
-                    {selectedRole === 'Manajer'
-                      ? 'MANAJER'
-                      : selectedRole === 'admin'
-                        ? 'Admin Wisata'
-                        : selectedRole === 'kasir'
-                          ? 'Kasir Loket'
-                          : 'Super Admin HQ'}
-                  </span>
-                </div>
-                <div className="mt-1 grid grid-cols-4 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleRoleSelect('Manajer')}
-                    className={`rounded-xl py-1.5 text-[10px] sm:text-[11px] font-bold transition-all text-center ${selectedRole === 'Manajer'
-                      ? 'bg-[#286EF2] text-white shadow-sm'
-                      : 'bg-white/80 text-slate-600 hover:bg-white'
-                      }`}
-                  >
-                    Manajer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRoleSelect('admin')}
-                    className={`rounded-xl py-1.5 text-[10px] sm:text-[11px] font-bold transition-all text-center ${selectedRole === 'admin'
-                      ? 'bg-[#286EF2] text-white shadow-sm'
-                      : 'bg-white/80 text-slate-600 hover:bg-white'
-                      }`}
-                  >
-                    Admin
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRoleSelect('kasir')}
-                    className={`rounded-xl py-1.5 text-[10px] sm:text-[11px] font-bold transition-all text-center ${selectedRole === 'kasir'
-                      ? 'bg-[#286EF2] text-white shadow-sm'
-                      : 'bg-white/80 text-slate-600 hover:bg-white'
-                      }`}
-                  >
-                    Kasir
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRoleSelect('superadmin')}
-                    className={`rounded-xl py-1.5 text-[10px] sm:text-[11px] font-bold transition-all text-center ${selectedRole === 'superadmin'
-                      ? 'bg-[#286EF2] text-white shadow-sm'
-                      : 'bg-white/80 text-slate-600 hover:bg-white'
-                      }`}
-                  >
-                    Super Admin
-                  </button>
-                </div>
-              </div>
-
-              {/* Login Extra Options (Remember & Forgot Password) for vertical visual balance */}
-              {mode === 'login' ? (
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#286EF2] focus:ring-[#286EF2]"
-                    />
-                    <span className="text-[11px] font-medium text-slate-500">Ingat sesi saya</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowRoleModal(true)}
-                    className="text-[11px] font-semibold text-slate-400 hover:text-[#286EF2] transition"
-                  >
-                    Lupa Kata Sandi?
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 pt-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-[10px] text-slate-400">
-                    Akses instan langsung siap digunakan setelah registrasi
-                  </span>
-                </div>
-              )}
-
-              {/* Action Buttons Row */}
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex justify-end pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowRoleModal(true)}
-                  className="rounded-full bg-[#F0F4FA] px-5 py-3 text-xs font-bold text-slate-600 hover:bg-[#E4ECF7] transition shrink-0"
+                  aria-expanded={showForgotHelp}
+                  onClick={() => setShowForgotHelp((open) => !open)}
+                  className="text-[11px] font-semibold text-slate-400 hover:text-[#286EF2] transition"
                 >
-                  Ganti metode
-                </button>
-
-                <button
-                  type="submit"
-                  className="flex-1 rounded-full bg-[#286EF2] px-6 py-3.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-blue-500/30 hover:bg-[#1a5adb] transition-all flex items-center justify-center gap-2"
-                >
-                  <span>{mode === 'register' ? 'Buat akun' : 'Masuk'}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  Lupa kata sandi?
                 </button>
               </div>
+              {showForgotHelp && (
+                <p className="rounded-2xl bg-blue-50 px-4 py-2.5 text-xs text-slate-600">
+                  Hubungi pengelola wisata Anda atau admin Xploria untuk mengatur ulang kata sandi.
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={checking}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#286EF2] px-6 py-3.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-blue-500/30 transition-all hover:bg-[#1a5adb] disabled:opacity-70"
+              >
+                <span>{checking ? 'Memeriksa...' : 'Masuk'}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
             </form>
           </div>
-
-          {/* Toast Notification */}
-          {toastMessage && (
-            <div className="my-2 rounded-2xl bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-white shadow-md animate-fade-in-up">
-              {toastMessage}
-            </div>
-          )}
 
           {/* Footer Copyright */}
           <div className="pt-4 border-t border-slate-100/80">
@@ -373,104 +217,6 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         </div>
       </div>
 
-      {/* ── Role Demo Modal ("Change method") ── */}
-      {showRoleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-white p-6 shadow-2xl animate-fade-in-up">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#286EF2]" />
-                <h3 className="text-sm font-bold text-slate-800">Pilih Akun Demo (Role)</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowRoleModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="mt-2 text-xs text-slate-500">
-              Klik salah satu akun di bawah untuk auto-fill data dan langsung masuk ke Dasbor
-            </p>
-
-            <div className="mt-4 space-y-2.5">
-              {/* Manajer */}
-              <button
-                type="button"
-                onClick={() => handleDirectLogin('Manajer')}
-                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 p-3 text-left transition hover:border-[#286EF2] hover:bg-blue-50/60"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                  <ShieldCheck className="h-5 w-5" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-800 truncate">Budi Santoso, S.Par</p>
-                  <p className="text-[10px] text-slate-400 truncate">budi.santoso@ploria.id</p>
-                </div>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-700">
-                  Manajer
-                </span>
-              </button>
-
-              {/* Admin */}
-              <button
-                type="button"
-                onClick={() => handleDirectLogin('admin')}
-                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 p-3 text-left transition hover:border-[#286EF2] hover:bg-blue-50/60"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                  <UserCheck className="h-5 w-5" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-800 truncate">M. Hasan Al-Farisi</p>
-                  <p className="text-[10px] text-slate-400 truncate">hasan.alfarisi@ploria.id</p>
-                </div>
-                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[9px] font-bold text-sky-700">
-                  Admin
-                </span>
-              </button>
-
-              {/* Kasir */}
-              <button
-                type="button"
-                onClick={() => handleDirectLogin('kasir')}
-                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 p-3 text-left transition hover:border-[#286EF2] hover:bg-blue-50/60"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                  <SlantedTicket className="h-5 w-5" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-800 truncate">Siti Rahmawati</p>
-                  <p className="text-[10px] text-slate-400 truncate">siti.rahma@ploria.id</p>
-                </div>
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-800">
-                  Kasir Loket
-                </span>
-              </button>
-
-              {/* Super Admin */}
-              <button
-                type="button"
-                onClick={() => handleDirectLogin('superadmin')}
-                className="flex w-full items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/40 p-3 text-left transition hover:border-[#286EF2] hover:bg-blue-50"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#286EF2] text-white shadow-xs">
-                  <ShieldCheck className="h-5 w-5" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate">Raka Daniswara, S.Kom</p>
-                  <p className="text-[10px] text-[#286EF2] font-semibold truncate">raka.superadmin@ploria.id</p>
-                </div>
-                <span className="rounded-full bg-[#286EF2] px-2 py-0.5 text-[9px] font-bold text-white shadow-xs">
-                  Super Admin
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

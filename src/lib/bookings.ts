@@ -1,10 +1,12 @@
 import type {
-  mendatang,
+  Booking,
   BookingDraft,
   BookingItem,
   CloseOrderRecap,
   DraftErrors,
   TicketCategory,
+  TicketEntry,
+  TicketItem,
   ValidationResult,
 } from '@/types/ticket';
 import type { ActivityItem } from '@/data/dashboardData';
@@ -37,38 +39,38 @@ export function toIsoDate(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-export function countTickets(bookings: mendatang[]) {
+export function countTickets(bookings: Booking[]) {
   return bookings.reduce(
-    (sum, mendatang) => sum + mendatang.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
+    (sum, booking) => sum + booking.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
     0
   );
 }
 
-export function countValidatedTickets(bookings: mendatang[]) {
-  return countTickets(bookings.filter((mendatang) => mendatang.status === 'validated'));
+export function countValidatedTickets(bookings: Booking[]) {
+  return countTickets(bookings.filter((booking) => booking.status === 'validated'));
 }
 
-export function sumRevenue(bookings: mendatang[]) {
-  return bookings.reduce((sum, mendatang) => sum + mendatang.total, 0);
+export function sumRevenue(bookings: Booking[]) {
+  return bookings.reduce((sum, booking) => sum + booking.total, 0);
 }
 
-export function countTicketsByDate(bookings: mendatang[], date: Date) {
+export function countTicketsByDate(bookings: Booking[], date: Date) {
   const isoDate = toIsoDate(date);
-  const filtered = bookings.filter((mendatang) => mendatang.visitDate === isoDate);
+  const filtered = bookings.filter((booking) => booking.visitDate === isoDate);
   return countTickets(filtered);
 }
 
-export function countValidatedTicketsByDate(bookings: mendatang[], date: Date) {
+export function countValidatedTicketsByDate(bookings: Booking[], date: Date) {
   const isoDate = toIsoDate(date);
   const filtered = bookings.filter(
-    (mendatang) => mendatang.visitDate === isoDate && mendatang.status === 'validated'
+    (booking) => booking.visitDate === isoDate && booking.status === 'validated'
   );
   return countTickets(filtered);
 }
 
-export function sumRevenueByDate(bookings: mendatang[], date: Date) {
+export function sumRevenueByDate(bookings: Booking[], date: Date) {
   const isoDate = toIsoDate(date);
-  const filtered = bookings.filter((mendatang) => mendatang.visitDate === isoDate);
+  const filtered = bookings.filter((booking) => booking.visitDate === isoDate);
   return sumRevenue(filtered);
 }
 
@@ -99,68 +101,112 @@ export function validateDraft(draft: BookingDraft, todayIso: string): DraftError
   return errors;
 }
 
+// BACKEND: perhitungan harga di bawah harus diulang di server.
+export function ticketPrice(ticket: TicketItem) {
+  return Math.max(0, Math.round(ticket.price * (1 - (ticket.discount || 0) / 100)));
+}
+
+/** Jenis tiket yang boleh dijual di loket. */
+export function counterTickets(tickets: TicketItem[], categories: TicketCategory[]) {
+  const categoryIds = new Set(categories.map((category) => category.id));
+  return tickets.filter(
+    (ticket) => ticket.sellCounter && categoryIds.has(ticket.categoryId)
+  );
+}
+
 export function buildBookingItems(
   quantities: Record<string, number>,
-  categories: TicketCategory[]
+  tickets: TicketItem[]
 ): BookingItem[] {
-  return categories
-    .filter((category) => (quantities[category.id] ?? 0) > 0)
-    .map((category) => ({
-      categoryId: category.id,
-      name: category.name,
-      unitPrice: category.price,
-      quantity: quantities[category.id],
+  return tickets
+    .filter((ticket) => (quantities[ticket.id] ?? 0) > 0)
+    .map((ticket) => ({
+      ticketTypeId: ticket.id,
+      name: ticket.name,
+      unitPrice: ticketPrice(ticket),
+      quantity: quantities[ticket.id],
+      peoplePerTicket: ticket.peoplePerTicket,
     }));
+}
+
+export function addDays(isoDate: string, days: number) {
+  const date = new Date(`${isoDate}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return toIsoDate(date);
+}
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+// BACKEND: kode tiket dibuat server; kode di sini hanya sementara.
+function randomTicketCode(isoDate: string) {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const token = Array.from(bytes, (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join('');
+  return `TK-${isoDate.replace(/-/g, '')}-${token}`;
+}
+
+/**
+ * Satu entri (satu QR) untuk setiap tiket yang dibeli.
+ * validityDays: 1 untuk loket; untuk online mengikuti Aturan Tiket Online destinasi.
+ */
+export function buildTicketEntries(
+  items: BookingItem[],
+  visitDate: string,
+  validityDays = 1,
+  makeCode: (index: number) => string = () => randomTicketCode(visitDate)
+): TicketEntry[] {
+  const units = items.flatMap((item) => Array.from({ length: item.quantity }, () => item));
+  return units.map((item, index) => ({
+    code: makeCode(index),
+    ticketTypeId: item.ticketTypeId,
+    ticketName: item.name,
+    peopleCount: item.peoplePerTicket ?? 1,
+    validFrom: visitDate,
+    validUntil: addDays(visitDate, validityDays - 1),
+    checkedInAt: null,
+  }));
 }
 
 export function createBooking(
   draft: BookingDraft,
-  categories: TicketCategory[],
-  existing: mendatang[],
+  tickets: TicketItem[],
+  existing: Booking[],
   now: Date,
   cashierName?: string
-): mendatang {
-  const items = buildBookingItems(draft.quantities, categories);
+): Booking {
+  const items = buildBookingItems(draft.quantities, tickets);
   const sequence = String(existing.length + 1).padStart(3, '0');
   const datePart = toIsoDate(now).replace(/-/g, '');
   const prefix = draft.bookingType === 'hari_ini' ? 'TK-TODAY' : 'TK-BOOK';
   const code = `${prefix}-${datePart}-${sequence}`;
 
-  // Pemesanan Hari ini():
-  // "Tiket langsung berstatus Aktif / Valid dan siap untuk divalidasi di gerbang."
-  const isHariIni = draft.bookingType === 'hari_ini';
-  const duration = Math.max(1, draft.durationDays || 1);
-  const subtotalBase = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const subtotal = subtotalBase * duration;
+  const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const discountAmount = Math.min(draft.discountAmount || 0, subtotal);
   const total = Math.max(0, subtotal - discountAmount);
-
-  const ticketCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const invoiceNo = `INV-${datePart}-${sequence}`;
-  const barcode = `BC-${datePart}-${sequence}`;
+  const entries = buildTicketEntries(items, draft.visitDate);
 
   return {
     id: `${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
     code,
     orderNo: code,
-    invoiceNo,
-    barcode,
-    ticketCount,
+    invoiceNo: `INV-${datePart}-${sequence}`,
+    barcode: `BC-${datePart}-${sequence}`,
+    ticketCount: entries.length,
     totalPrice: total,
     visitorName: draft.visitorName.trim(),
     phone: draft.phone.replace(/[\s-]/g, ''),
     visitDate: draft.visitDate,
-    durationDays: duration,
-    visitEndDate: draft.visitEndDate || draft.visitDate,
+    channel: 'loket',
+    entries,
     items,
     subtotal,
     discountAmount,
     total,
-    status: isHariIni ? 'validated' : 'booked',
+    // Sudah lunas tetapi belum masuk; berubah setelah semua QR dipindai.
+    status: 'booked',
     bookingType: draft.bookingType,
     paymentMethod: draft.paymentMethod,
     createdAt: now.toISOString(),
-    validatedAt: isHariIni ? now.toISOString() : null,
+    validatedAt: null,
     cashierName: cashierName || 'Kasir Wisata 1 (Kasir)',
   };
 }
@@ -174,22 +220,22 @@ export function formatRelativeTime(iso: string, now: Date) {
   return `${Math.round(hours / 24)} hari yang lalu`;
 }
 
-export function buildActivityItems(bookings: mendatang[], now: Date): ActivityItem[] {
-  const events = bookings.flatMap((mendatang) => {
-    const isWalkIn = mendatang.bookingType === 'hari_ini';
+export function buildActivityItems(bookings: Booking[], now: Date): ActivityItem[] {
+  const events = bookings.flatMap((booking) => {
+    const isWalkIn = booking.bookingType === 'hari_ini';
     const created = {
-      id: `${mendatang.id}-created`,
-      title: `${isWalkIn ? 'Pemesanan Hari ini' : 'mendatang Tiket'} ${mendatang.code} oleh ${mendatang.visitorName}`,
-      at: mendatang.createdAt,
+      id: `${booking.id}-created`,
+      title: `${isWalkIn ? 'Pemesanan Hari ini' : 'mendatang Tiket'} ${booking.code} oleh ${booking.visitorName}`,
+      at: booking.createdAt,
       tone: isWalkIn ? ('emerald' as const) : ('blue' as const),
     };
-    if (!mendatang.validatedAt || isWalkIn) return [created];
+    if (!booking.validatedAt) return [created];
     return [
       created,
       {
-        id: `${mendatang.id}-validated`,
-        title: `Tiket mendatang ${mendatang.code} divalidasi di gerbang`,
-        at: mendatang.validatedAt,
+        id: `${booking.id}-validated`,
+        title: `Tiket ${booking.code} divalidasi di gerbang`,
+        at: booking.validatedAt,
         tone: 'emerald' as const,
       },
     ];
@@ -200,31 +246,45 @@ export function buildActivityItems(bookings: mendatang[], now: Date): ActivityIt
     .map(({ id, title, at, tone }) => ({ id, title, time: formatRelativeTime(at, now), tone }));
 }
 
+// BACKEND: POST /api/web/v1/ticket-validations/check-in  { ticket_code }
+// Wajib di server: tolak jika belum lunas, dibatalkan, sudah dipakai, belum
+// berlaku, atau lewat valid_until (WIB). Kunci baris saat check-in. Kirim balik
+// people_count supaya petugas bisa menghitung rombongan.
+// TODO(frontend tahap 4): cek masa berlaku dan status batal di sini.
 export function validateTicketCode(
-  bookings: mendatang[],
+  bookings: Booking[],
   rawCode: string,
   now: Date
-): { result: ValidationResult; bookings: mendatang[] } {
+): { result: ValidationResult; bookings: Booking[] } {
   const code = rawCode.trim().toUpperCase();
-  const mendatang = bookings.find((item) => item.code === code);
+  const booking = bookings.find((item) => item.entries?.some((entry) => entry.code === code));
+  const entry = booking?.entries?.find((item) => item.code === code);
 
-  if (!mendatang) {
+  if (!booking?.entries || !entry) {
     return { result: { kind: 'not_found' }, bookings };
   }
-  if (mendatang.status === 'validated') {
-    return { result: { kind: 'already_validated', mendatang }, bookings };
+  if (entry.checkedInAt) {
+    return { result: { kind: 'already_validated', booking, entry }, bookings };
   }
 
-  const validated: mendatang = { ...mendatang, status: 'validated', validatedAt: now.toISOString() };
+  const checkedIn = { ...entry, checkedInAt: now.toISOString() };
+  const entries = booking.entries.map((item) => (item.code === code ? checkedIn : item));
+  const allIn = entries.every((item) => item.checkedInAt);
+  const updated: Booking = {
+    ...booking,
+    entries,
+    status: allIn ? 'validated' : 'booked',
+    validatedAt: allIn ? now.toISOString() : null,
+  };
   return {
-    result: { kind: 'valid', mendatang: validated },
-    bookings: bookings.map((item) => (item.id === mendatang.id ? validated : item)),
+    result: { kind: 'valid', booking: updated, entry: checkedIn },
+    bookings: bookings.map((item) => (item.id === booking.id ? updated : item)),
   };
 }
 
 // ── Automatic Sales Recap Generator ──────────────────────────────────────────
 export function generateCloseOrderRecap(
-  bookings: mendatang[],
+  bookings: Booking[],
   cashierName: string,
   sessionOpenedAt: string,
   now: Date = new Date()
@@ -250,11 +310,12 @@ export function generateCloseOrderRecap(
   // Breakdown per jenis tiket
   const ticketMap = new Map<string, { quantity: number; revenue: number }>();
   for (const b of bookings) {
+    const gross = b.items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
     for (const item of b.items) {
       const existing = ticketMap.get(item.name) || { quantity: 0, revenue: 0 };
       ticketMap.set(item.name, {
         quantity: existing.quantity + item.quantity,
-        revenue: existing.revenue + item.unitPrice * item.quantity,
+        revenue: existing.revenue + Math.round((item.unitPrice * item.quantity * b.total) / (gross || 1)),
       });
     }
   }

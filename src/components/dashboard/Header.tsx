@@ -1,3 +1,4 @@
+import { buildActivityItems, toIsoDate } from '@/lib/bookings';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
@@ -18,7 +19,7 @@ import ProfileAvatar from '@/components/common/ProfileAvatar';
 import { rolesNavigation } from '@/data/rolesNavData';
 import { useSessionProfile } from '@/lib/profile';
 import type { UserRole } from '@/types/roles';
-import type { mendatang } from '@/types/ticket';
+import type { Booking } from '@/types/ticket';
 
 type HeaderProps = {
   currentRole: UserRole;
@@ -28,17 +29,11 @@ type HeaderProps = {
   onOpenProfile: () => void;
   onOpenBugReport: () => void;
   onLogout: () => void;
-  bookings?: mendatang[];
+  bookings?: Booking[];
   onNavSelect?: (id: string) => void;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
 };
-
-// ─── Notification data ────────────────────────────────────────────
-const notifications = [
-  { id: 'n1', icon: SlantedTicket, text: 'Tiket baru #TK-20261108-001 telah dibuat', time: '2 menit lalu' },
-  { id: 'n2', icon: CalendarCheck, text: 'mendatang rombongan 25 orang menunggu konfirmasi', time: '20 menit lalu' },
-];
 
 // ─── Search result types ───────────────────────────────────────────
 type SearchResult =
@@ -107,7 +102,12 @@ export default function Header({
 }: HeaderProps) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [unread, setUnread] = useState(notifications.length);
+  const notifications = buildActivityItems(
+    bookings.filter((booking) => toIsoDate(new Date(booking.createdAt)) === toIsoDate(new Date())),
+    new Date()
+  ).slice(0, 4);
+  const [read, setRead] = useState(false);
+  const unread = read ? 0 : notifications.length;
   const [searchFocused, setSearchFocused] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -370,7 +370,7 @@ export default function Header({
           <div className="relative">
             <button
               type="button"
-              onClick={() => { setNotifOpen((o) => !o); setUnread(0); }}
+              onClick={() => { setNotifOpen((o) => !o); setRead(true); }}
               className="relative rounded-full p-2.5 text-ocean-700 transition hover:bg-ocean-50"
               aria-label="Notifikasi"
               aria-expanded={notifOpen}
@@ -389,20 +389,20 @@ export default function Header({
                   <p className="text-sm font-bold text-ocean-900">Notifikasi</p>
                 </div>
                 <ul>
-                  {notifications.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <li key={item.id} className="flex gap-3 px-4 py-3 transition hover:bg-ocean-50/60">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ocean-50 text-ocean-600">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <p className="text-sm text-slate-700">{item.text}</p>
-                          <p className="mt-0.5 text-xs text-slate-400">{item.time}</p>
-                        </div>
-                      </li>
-                    );
-                  })}
+                  {notifications.length === 0 && (
+                    <li className="px-4 py-6 text-center text-sm text-slate-400">Belum ada notifikasi.</li>
+                  )}
+                  {notifications.map((item) => (
+                    <li key={item.id} className="flex gap-3 px-4 py-3 transition hover:bg-ocean-50/60">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ocean-50 text-ocean-600">
+                        <SlantedTicket className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-700">{item.title}</p>
+                        <p className="mt-0.5 text-xs text-slate-400">{item.time}</p>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}

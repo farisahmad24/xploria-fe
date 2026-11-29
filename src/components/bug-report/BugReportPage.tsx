@@ -8,12 +8,13 @@ import {
   createBugReport,
   useBugReports,
 } from '@/lib/bugReports';
+import type { ToastFn } from '@/components/common/feedback';
 import { ACCEPTED_AVATAR_TYPES, fileToDataUrl, useSessionProfile } from '@/lib/profile';
 import type { BugCategory, BugPriority, ReporterRole } from '@/types/bugReport';
 
 type BugReportPageProps = {
   role: ReporterRole;
-  onToast: (message: string) => void;
+  onToast: ToastFn;
 };
 
 type ReportTab = 'kirim' | 'riwayat';
@@ -71,9 +72,9 @@ export default function BugReportPage({ role, onToast }: BugReportPageProps) {
   const myReports = useMemo(
     () =>
       allReports
-        .filter((r) => r.reporter.role === role)
+        .filter((r) => r.reporter.role === role && (!session.destinationName || r.reporter.username === session.username))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [allReports, role]
+    [allReports, role, session.destinationName, session.username]
   );
 
   // Reset form setiap halaman dibuka untuk role ini.
@@ -134,7 +135,7 @@ export default function BugReportPage({ role, onToast }: BugReportPageProps) {
       setErrors({});
       setTab('riwayat');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Gagal mengirim laporan bug.');
+      onToast(err instanceof Error ? err.message : 'Gagal mengirim laporan bug.', 'error');
     } finally {
       setSubmitting(false);
     }

@@ -59,7 +59,6 @@ export type RevenueShareItem = {
   id: string;
   entity: string;
   sharePercentage: number;
-  amount: number;
   status: 'Disetujui' | 'Diproses' | 'Ditransfer';
   period: string;
 };

@@ -2,8 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   Calendar,
   CalendarCheck,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Search,
   Sparkles,
@@ -11,52 +9,28 @@ import {
   Users,
 } from 'lucide-react';
 import SlantedTicket from '@/components/common/SlantedTicket';
+import MiniCalendar from '@/components/dashboard/MiniCalendar';
 import { formatNumber, formatRupiah, toIsoDate } from '@/lib/bookings';
+import { countPeople } from '@/lib/stats';
 import type { Booking, BookingItem } from '@/types/ticket';
-
-const MONTH_NAMES_ID_FULL = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-
-const MINI_CAL_DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 type BookingCalendarViewProps = {
   bookings: Booking[];
+  cashierName: string;
 };
 
-export default function BookingCalendarView({ bookings }: BookingCalendarViewProps) {
-  const [currentYear, setCurrentYear] = useState(2026);
-  const [currentMonth, setCurrentMonth] = useState(10); // November (0-indexed: 10)
-  const [selectedDate, setSelectedDate] = useState('2026-11-11');
+export default function BookingCalendarView({ bookings, cashierName }: BookingCalendarViewProps) {
+  // Mengembalikan kalender ke bulan ini saat tombol "Hari Ini" ditekan.
+  const [calendarKey, setCalendarKey] = useState(0);
+  const [selectedDate, setSelectedDate] = useState(() => toIsoDate(new Date()));
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'validated' | 'booked'>('all');
 
   const todayIso = toIsoDate(new Date());
 
-  const handlePrevMonth = () => {
-    if (currentMonth === 0) {
-      setCurrentMonth(11);
-      setCurrentYear((y) => y - 1);
-    } else {
-      setCurrentMonth((m) => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (currentMonth === 11) {
-      setCurrentMonth(0);
-      setCurrentYear((y) => y + 1);
-    } else {
-      setCurrentMonth((m) => m + 1);
-    }
-  };
-
   const handleGoToday = () => {
-    const t = new Date();
-    setCurrentYear(t.getFullYear());
-    setCurrentMonth(t.getMonth());
     setSelectedDate(todayIso);
+    setCalendarKey((key) => key + 1);
   };
 
   // Map of bookings by date
@@ -69,43 +43,6 @@ export default function BookingCalendarView({ bookings }: BookingCalendarViewPro
     }
     return map;
   }, [bookings]);
-
-  // Mini calendar 42 cells (Sunday-first)
-  const miniCalDays = useMemo(() => {
-    const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
-    const firstDow = new Date(currentYear, currentMonth, 1).getDay();
-    const prevTotal = new Date(currentYear, currentMonth, 0).getDate();
-    const cells: { day: number; dateStr: string; isCurrentMonth: boolean }[] = [];
-
-    for (let i = firstDow - 1; i >= 0; i--) {
-      const d = prevTotal - i;
-      const prevM = currentMonth === 0 ? 11 : currentMonth - 1;
-      const prevY = currentMonth === 0 ? currentYear - 1 : currentYear;
-      cells.push({
-        day: d,
-        dateStr: `${prevY}-${String(prevM + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-        isCurrentMonth: false,
-      });
-    }
-    for (let d = 1; d <= totalDays; d++) {
-      cells.push({
-        day: d,
-        dateStr: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-        isCurrentMonth: true,
-      });
-    }
-    const trailing = 42 - cells.length;
-    for (let d = 1; d <= trailing; d++) {
-      const nextM = currentMonth === 11 ? 0 : currentMonth + 1;
-      const nextY = currentMonth === 11 ? currentYear + 1 : currentYear;
-      cells.push({
-        day: d,
-        dateStr: `${nextY}-${String(nextM + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-        isCurrentMonth: false,
-      });
-    }
-    return cells;
-  }, [currentYear, currentMonth]);
 
   // Bookings on the selected date (filtered by search if any)
   const selectedDateBookings = useMemo(() => {
@@ -138,7 +75,7 @@ export default function BookingCalendarView({ bookings }: BookingCalendarViewPro
   // Totals for selected date
   const selectedVisitors = useMemo(() => {
     return selectedDateBookings.reduce(
-      (sum: number, b: Booking) => sum + b.items.reduce((s: number, it: BookingItem) => s + it.quantity, 0),
+      (sum: number, b: Booking) => sum + countPeople(b),
       0
     );
   }, [selectedDateBookings]);
@@ -194,7 +131,7 @@ export default function BookingCalendarView({ bookings }: BookingCalendarViewPro
             {/* Profile Avatar */}
             <div className="flex items-center gap-2 pl-3 border-l border-slate-100">
               <div className="text-right hidden sm:block">
-                <p className="text-xs font-bold text-slate-800 leading-tight">Kasir Wisata 1</p>
+                <p className="text-xs font-bold text-slate-800 leading-tight">{cashierName}</p>
                 <p className="text-[10px] text-slate-400">Kasir Loket</p>
               </div>
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-[#286EF2] to-sky-400 text-white text-xs font-black shadow-sm">
@@ -359,7 +296,7 @@ export default function BookingCalendarView({ bookings }: BookingCalendarViewPro
                             <div className="mt-2.5 flex flex-wrap gap-1">
                               {b.items.map((it: BookingItem) => (
                                 <span
-                                  key={it.categoryId}
+                                  key={it.ticketTypeId}
                                   className="rounded-md bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200/70"
                                 >
                                   {it.name}: <strong>{it.quantity}×</strong>
@@ -367,11 +304,6 @@ export default function BookingCalendarView({ bookings }: BookingCalendarViewPro
                               ))}
                             </div>
 
-                            {b.durationDays && b.durationDays > 1 && (
-                              <p className="mt-1 text-[10px] font-semibold text-indigo-600">
-                                Durasi: {b.durationDays} Hari ({b.visitDate} – {b.visitEndDate})
-                              </p>
-                            )}
                           </div>
 
                           {/* Footer: Harga & Status Badge */}
@@ -427,116 +359,25 @@ export default function BookingCalendarView({ bookings }: BookingCalendarViewPro
             </div>
           </div>
 
-          {/* SISI KANAN: KALENDER MINI BIRU (Tanpa Ringkasan Bulanan, Tinggi Pas Sesuai Kiri) */}
-          <div className="lg:col-span-4 rounded-[28px] bg-[#286EF2] p-5 text-white shadow-xl shadow-blue-500/25 flex flex-col gap-4">
-            {/* Search Input */}
+          {/* SISI KANAN: kalender yang sama dengan dashboard */}
+          <div className="flex flex-col gap-3 lg:col-span-4 lg:self-stretch">
             <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/60" />
+              <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama pemesan..."
-                className="w-full rounded-full bg-white/15 pl-9 pr-4 py-2 text-xs text-white placeholder-white/60 border border-white/20 focus:outline-none focus:bg-white/22 transition"
+                className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-4 text-xs text-slate-800 placeholder-slate-400 focus:border-[#286EF2] focus:outline-none"
               />
             </div>
-
-            {/* Month Header + Navigation Arrows */}
-            <div className="flex items-center justify-between pt-1">
-              <div>
-                <h3 className="text-sm font-black text-white">
-                  {MONTH_NAMES_ID_FULL[currentMonth]} {currentYear}
-                </h3>
-                <p className="text-[10px] text-white/70">
-                  {(bookingsByDate.get(selectedDate) || []).length} pemesanan dipilih
-                </p>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={handlePrevMonth}
-                  className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 transition text-white"
-                  title="Bulan sebelumnya"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextMonth}
-                  className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/20 transition text-white"
-                  title="Bulan berikutnya"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Day Labels */}
-            <div className="grid grid-cols-7 text-center">
-              {MINI_CAL_DAYS.map((d) => (
-                <div key={d} className="text-[10px] font-bold text-white/80">
-                  {d}
-                </div>
-              ))}
-            </div>
-
-            {/* 42-Cell Mini Calendar Grid WITH Booking Indicators */}
-            <div className="grid grid-cols-7 gap-y-1.5 text-center">
-              {miniCalDays.map((cell) => {
-                const isSel = selectedDate === cell.dateStr;
-                const isToday = cell.dateStr === todayIso;
-                const dayBookings = bookingsByDate.get(cell.dateStr) || [];
-                const hasBookings = dayBookings.length > 0;
-                const count = dayBookings.length;
-
-                return (
-                  <div key={cell.dateStr} className="flex flex-col items-center">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDate(cell.dateStr)}
-                      title={hasBookings ? `${count} pemesanan` : cell.dateStr}
-                      className={`relative h-8 w-8 rounded-full text-xs transition duration-150 font-semibold ${isSel
-                        ? 'bg-white text-[#286EF2] font-black shadow-md scale-110'
-                        : isToday
-                          ? 'ring-2 ring-white/60 text-white font-bold'
-                          : hasBookings && cell.isCurrentMonth
-                            ? 'bg-white/20 text-white font-black ring-1 ring-amber-300/80 hover:bg-white/30'
-                            : cell.isCurrentMonth
-                              ? 'text-white hover:bg-white/15'
-                              : 'text-white/30'
-                        }`}
-                    >
-                      {cell.day}
-                      {/* Number badge for multiple bookings */}
-                      {hasBookings && !isSel && cell.isCurrentMonth && count > 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400 text-[8px] font-black text-amber-950">
-                          {count}
-                        </span>
-                      )}
-                    </button>
-
-                    {/* Dot indicator */}
-                    {hasBookings && cell.isCurrentMonth && (
-                      <span
-                        className={`mt-0.5 h-1.5 w-1.5 rounded-full ${isSel ? 'bg-[#286EF2]' : 'bg-amber-300'
-                          }`}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Legend Penanda Kalender */}
-            <div className="flex items-center justify-center gap-4 rounded-xl bg-white/10 py-2 text-[10px] text-white/90 mt-1">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-amber-300 animate-pulse" />
-                Ada Pemesanan
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-white" />
-                Tanggal Dipilih
-              </span>
+            <div className="flex-1">
+              <MiniCalendar
+                key={calendarKey}
+                bookings={bookings}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+              />
             </div>
           </div>
         </div>

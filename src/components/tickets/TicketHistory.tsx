@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRupiah, formatVisitDate } from '@/lib/bookings';
-import type { mendatang, BookingStatus, BookingType } from '@/types/ticket';
+import type { Booking, BookingStatus, BookingType } from '@/types/ticket';
 
 type FilterStatus = 'all' | BookingStatus;
 type FilterType = 'all' | BookingType;
@@ -31,14 +31,14 @@ const paymentIcons: Record<string, string> = {
 };
 
 type TicketHistoryProps = {
-  bookings: mendatang[];
+  bookings: Booking[];
 };
 
 export default function TicketHistory({ bookings }: TicketHistoryProps) {
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [typeFilter, setTypeFilter] = useState<FilterType>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedBooking, setSelectedBooking] = useState<mendatang | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
 
   const visible = useMemo(() => {
     return bookings
@@ -272,7 +272,7 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
               <div>
                 <h3 className="text-lg font-black text-slate-900">E-Tiket &amp; Faktur Pembayaran</h3>
                 <p className="text-xs text-slate-500">
-                  Rincian resmi data transaksi tiket pengunjung Pantai Drini.
+                  Rincian resmi data transaksi tiket pengunjung.
                 </p>
               </div>
             </div>

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import Toast, { useToast } from '@/components/common/Toast';
 import Header from '@/components/dashboard/Header';
 import Sidebar from '@/components/dashboard/Sidebar';
 import StatCard from '@/components/dashboard/StatCard';
@@ -8,6 +9,7 @@ import MiniCalendar from '@/components/dashboard/MiniCalendar';
 import RecentActivities from '@/components/dashboard/RecentActivities';
 import DailyRecapView from '@/components/dashboard/DailyRecapView';
 import TicketsPage from '@/components/tickets/TicketsPage';
+import OnlineSalesView from '@/components/tickets/OnlineSalesView';
 import TicketCategoriesView from '@/components/tickets/TicketCategoriesView';
 import ReportsView from '@/components/reports/ReportsView';
 import DestinationProfileView from '@/components/destination/DestinationProfileView';
@@ -22,37 +24,29 @@ import ProfilePage from '@/components/profile/ProfilePage';
 import BugReportPage from '@/components/bug-report/BugReportPage';
 import { endMitraSession, useSessionProfile } from '@/lib/profile';
 
-import { statItems, type StatItem } from '@/data/dashboardData';
-import { seedBookings } from '@/data/seedBookings';
-import { ticketCategories } from '@/data/ticketCategories';
-import { initialTicketItems } from '@/data/ticketItems';
+import { destinationStore, expenseStore, reviewStore, shareStore, staffStore } from '@/lib/accountData';
+import { buildCategoryStats, buildDashboardStats } from '@/lib/stats';
+import {
+  readBookings,
+  saveBookings,
+  saveCategories,
+  saveTicketTypes,
+  useBookings,
+  useCategories,
+  useTicketTypes,
+} from '@/lib/ticketing';
 import { BUG_NAV_ID, PROFILE_NAV_ID, roleProfiles } from '@/data/rolesNavData';
 import {
-  initialDestinationInfo,
-  initialOperationalExpenses,
-  initialRevenueShare,
-  initialReviews,
-  initialStaffMembers,
-  initialVisitorCategoryStats,
-} from '@/data/mockData';
-import {
   buildActivityItems,
-  countTicketsByDate,
-  countValidatedTicketsByDate,
   createBooking,
-  formatNumber,
-  formatRupiah,
-  sumRevenueByDate,
+  ticketPrice,
   toIsoDate,
   validateTicketCode,
 } from '@/lib/bookings';
 import type { UserRole } from '@/types/roles';
-import type { mendatang, BookingDraft, TicketCategory, TicketItem, ValidationResult } from '@/types/ticket';
+import type { Booking, BookingDraft, ValidationResult } from '@/types/ticket';
 
-const TOAST_DURATION_MS = 2800;
 const ROLE_STORAGE_KEY = 'ePloria_active_role';
-
-type Toast = { id: number; message: string };
 
 function App() {
   // State Login Dummy: check localStorage or start as null (LoginPage)
@@ -82,29 +76,25 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [query, setQuery] = useState('');
-  const [toast, setToast] = useState<Toast | null>(null);
+  const { toast, showToast } = useToast();
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // Core Data States
-  const [bookings, setBookings] = useState<mendatang[]>(seedBookings);
-  const [categories, setCategories] = useState<TicketCategory[]>(ticketCategories);
-  const [tickets, setTickets] = useState<TicketItem[]>(initialTicketItems);
-  const [staffList, setStaffList] = useState(initialStaffMembers);
-  const [expenses, setExpenses] = useState(initialOperationalExpenses);
-  const [revenueShares] = useState(initialRevenueShare);
-  const [categoryStats] = useState(initialVisitorCategoryStats);
-  const [destinationInfo, setDestinationInfo] = useState(initialDestinationInfo);
-  const [reviews, setReviews] = useState(initialReviews);
+  const bookings = useBookings();
+  const categories = useCategories();
+  const tickets = useTicketTypes();
+  const staffList = staffStore.use();
+  const expenses = expenseStore.use();
+  const revenueShares = shareStore.use();
+  const destinationInfo = destinationStore.use();
+  const reviews = reviewStore.use();
+  const categoryStats = useMemo(
+    () => buildCategoryStats(bookings, tickets, categories),
+    [bookings, tickets, categories]
+  );
 
   // Profil sesi (default + perubahan dari modal "Profil Saya")
   const sessionProfile = useSessionProfile(currentRole);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
-  const showToast = (message: string) => setToast({ id: Date.now(), message });
 
   // Handle Login from LoginPage
   const handleLogin = (role: UserRole) => {
@@ -118,12 +108,14 @@ function App() {
   };
 
   // Handle Logout to return to LoginPage
+  const requestLogout = () => setConfirmLogout(true);
   const handleLogout = () => {
+    setConfirmLogout(false);
     localStorage.removeItem(ROLE_STORAGE_KEY);
     endMitraSession();
     setCurrentRole(null);
     setActiveNav('');
-    showToast('Anda telah logout dari sesi.');
+    showToast('Anda telah logout dari sesi.', 'info');
   };
 
   // Handle Navigation Selection
@@ -141,47 +133,35 @@ function App() {
     if (currentRole && currentRole !== 'superadmin') handleNavSelect(BUG_NAV_ID[currentRole]);
   };
 
-  // Stats calculation (hanya menghitung data hari ini)
-  const stats = useMemo<StatItem[]>(
-    () => {
-      const today = new Date();
-      return statItems.map((item) => {
-        if (item.id === 'tickets') return { ...item, value: formatNumber(countTicketsByDate(bookings, today)) };
-        if (item.id === 'validated') return { ...item, value: formatNumber(countValidatedTicketsByDate(bookings, today)) };
-        if (item.id === 'visitors') return { ...item, value: formatNumber(countTicketsByDate(bookings, today)) };
-        if (item.id === 'revenue') return { ...item, value: formatRupiah(sumRevenueByDate(bookings, today)) };
-        return item;
-      });
-    },
-    [bookings]
-  );
+  const stats = useMemo(() => buildDashboardStats(bookings), [bookings]);
 
   const activities = useMemo(() => {
     const today = new Date();
     const todayIso = toIsoDate(today);
-    const todayBookings = bookings.filter((b) => b.createdAt.startsWith(todayIso));
+    const todayBookings = bookings.filter((b) => toIsoDate(new Date(b.createdAt)) === todayIso);
     return buildActivityItems(todayBookings, today);
   }, [bookings]);
 
-  // mendatang handlers
-  const handleCreateBooking = (draft: BookingDraft): mendatang => {
-    const mendatang = createBooking(
+  // Handler pemesanan
+  const handleCreateBooking = (draft: BookingDraft): Booking => {
+    const current = readBookings();
+    const booking = createBooking(
       draft,
-      categories,
-      bookings,
+      tickets,
+      current,
       new Date(),
       sessionProfile?.userName ?? 'Kasir Loket'
     );
-    setBookings((current) => [mendatang, ...current]);
-    showToast(`Tiket #${mendatang.code} berhasil dipesan!`);
-    return mendatang;
+    const saved = saveBookings([booking, ...current]);
+    showToast(saved ? `Tiket #${booking.code} berhasil dipesan!` : 'Gagal menyimpan transaksi di browser ini.', saved ? 'success' : 'error');
+    return booking;
   };
 
   const handleValidateTicket = (code: string): ValidationResult => {
-    const { result, bookings: next } = validateTicketCode(bookings, code, new Date());
+    const { result, bookings: next } = validateTicketCode(readBookings(), code, new Date());
     if (result.kind === 'valid') {
-      setBookings(next);
-      showToast(`Tiket #${code} valid! Pengunjung dipersilakan masuk.`);
+      saveBookings(next);
+      showToast(`Tiket valid! ${result.entry.peopleCount} orang dipersilakan masuk.`);
     }
     return result;
   };
@@ -193,8 +173,8 @@ function App() {
     authorName: string,
     authorRole: string
   ) => {
-    setReviews((prev) =>
-      prev.map((r) =>
+    reviewStore.save(
+      reviewStore.read().map((r) =>
         r.id === reviewId
           ? {
             ...r,
@@ -213,6 +193,17 @@ function App() {
       )
     );
   };
+
+  const logoutDialog = (
+    <ConfirmDialog
+      open={confirmLogout}
+      title="Konfirmasi Logout"
+      message="Apakah Anda yakin ingin keluar dari sesi ini?"
+      confirmLabel="Keluar Sesi"
+      onConfirm={handleLogout}
+      onCancel={() => setConfirmLogout(false)}
+    />
+  );
 
   // If user is not logged in, render LoginPage / pengajuan mitra
   if (!currentRole) {
@@ -238,18 +229,7 @@ function App() {
             onResubmit={() => setAuthView({ page: 'register', email: authView.email })}
           />
         )}
-        {toast && (
-          <div
-            key={toast.id}
-            role="status"
-            className="animate-fade-in-up fixed top-16 left-1/2 lg:left-[36%] z-[60] flex -translate-x-1/2 items-center gap-3.5 rounded-2xl bg-ocean-950 px-8 py-5 text-lg font-medium shadow-2xl ring-1 ring-white/10"
-          >
-            <CheckCircle2 className={`h-6 w-6 shrink-0 ${toast.message.toLowerCase().includes('logout') ? 'text-blue-400' : 'text-emerald-400'}`} />
-            <span className={toast.message.toLowerCase().includes('logout') ? 'text-blue-400 text-lg font-semibold' : 'text-white'}>
-              {toast.message}
-            </span>
-          </div>
-        )}
+        <Toast toast={toast} />
       </>
     );
   }
@@ -258,19 +238,9 @@ function App() {
   if (currentRole === 'superadmin') {
     return (
       <>
-        <SuperAdminPortal onLogout={handleLogout} />
-        {toast && (
-          <div
-            key={toast.id}
-            role="status"
-            className="animate-fade-in-up fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-medium shadow-2xl ring-1 ring-white/10"
-          >
-            <CheckCircle2 className={`h-4 w-4 shrink-0 ${toast.message.toLowerCase().includes('logout') ? 'text-blue-400' : 'text-emerald-400'}`} />
-            <span className={toast.message.toLowerCase().includes('logout') ? 'text-blue-400 font-semibold' : 'text-white'}>
-              {toast.message}
-            </span>
-          </div>
-        )}
+        <SuperAdminPortal onLogout={requestLogout} />
+        {logoutDialog}
+        <Toast toast={toast} />
       </>
     );
   }
@@ -325,7 +295,7 @@ function App() {
           {/* Side-by-Side Flex/Grid Container: Ringkasan Aktivitas (Kiri) & Kalender mendatang (Kanan) */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch w-full">
             <div className="lg:col-span-7 xl:col-span-8 flex flex-col">
-              <ActivityChart />
+              <ActivityChart bookings={bookings} />
             </div>
             <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
               <MiniCalendar
@@ -354,7 +324,7 @@ function App() {
       activeNav === 'kasir-calendar' ||
       activeNav === 'mo-tiket-calendar'
     ) {
-      return <BookingCalendarView bookings={bookings} />;
+      return <BookingCalendarView bookings={bookings} cashierName={sessionProfile?.userName ?? 'Kasir Loket'} />;
     }
 
     if (activeNav === 'mo-dash-sales') {
@@ -365,7 +335,19 @@ function App() {
           categoryStats={categoryStats}
           revenueShares={revenueShares}
           expenses={expenses}
-          onUpdateExpenses={setExpenses}
+          destination={destinationInfo}
+          onUpdateExpenses={expenseStore.save}
+          onToast={showToast}
+        />
+      );
+    }
+
+    // Penjualan Online: Manajer & Admin; rekening hanya bisa diubah Manajer
+    if ((activeNav === 'mo-tiket-online' || activeNav === 'admin-tiket-online') && currentRole !== 'kasir') {
+      return (
+        <OnlineSalesView
+          canEditBank={currentRole === 'Manajer'}
+          destinationName={destinationInfo.name}
           onToast={showToast}
         />
       );
@@ -386,8 +368,8 @@ function App() {
           categories={categories}
           onCreate={handleCreateBooking}
           onValidate={handleValidateTicket}
-          onUpdateTickets={setTickets}
-          onUpdateCategories={setCategories}
+          onUpdateTickets={saveTicketTypes}
+          onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="kelola-tiket"
           currentRole={currentRole}
@@ -405,8 +387,8 @@ function App() {
           categories={categories}
           onCreate={handleCreateBooking}
           onValidate={handleValidateTicket}
-          onUpdateTickets={setTickets}
-          onUpdateCategories={setCategories}
+          onUpdateTickets={saveTicketTypes}
+          onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="kategori"
           currentRole={currentRole}
@@ -430,8 +412,8 @@ function App() {
           categories={categories}
           onCreate={handleCreateBooking}
           onValidate={handleValidateTicket}
-          onUpdateTickets={setTickets}
-          onUpdateCategories={setCategories}
+          onUpdateTickets={saveTicketTypes}
+          onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="pesan"
           currentRole={currentRole}
@@ -453,8 +435,8 @@ function App() {
           categories={categories}
           onCreate={handleCreateBooking}
           onValidate={handleValidateTicket}
-          onUpdateTickets={setTickets}
-          onUpdateCategories={setCategories}
+          onUpdateTickets={saveTicketTypes}
+          onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="validasi"
           currentRole={currentRole}
@@ -477,8 +459,8 @@ function App() {
           categories={categories}
           onCreate={handleCreateBooking}
           onValidate={handleValidateTicket}
-          onUpdateTickets={setTickets}
-          onUpdateCategories={setCategories}
+          onUpdateTickets={saveTicketTypes}
+          onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="rekap-close-order"
           currentRole={currentRole}
@@ -500,8 +482,8 @@ function App() {
           categories={categories}
           onCreate={handleCreateBooking}
           onValidate={handleValidateTicket}
-          onUpdateTickets={setTickets}
-          onUpdateCategories={setCategories}
+          onUpdateTickets={saveTicketTypes}
+          onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="riwayat"
           currentRole={currentRole}
@@ -524,7 +506,8 @@ function App() {
           categoryStats={categoryStats}
           revenueShares={revenueShares}
           expenses={expenses}
-          onUpdateExpenses={setExpenses}
+          destination={destinationInfo}
+          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -538,7 +521,8 @@ function App() {
           categoryStats={categoryStats}
           revenueShares={revenueShares}
           expenses={expenses}
-          onUpdateExpenses={setExpenses}
+          destination={destinationInfo}
+          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -552,7 +536,8 @@ function App() {
           categoryStats={categoryStats}
           revenueShares={revenueShares}
           expenses={expenses}
-          onUpdateExpenses={setExpenses}
+          destination={destinationInfo}
+          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -566,7 +551,8 @@ function App() {
           categoryStats={categoryStats}
           revenueShares={revenueShares}
           expenses={expenses}
-          onUpdateExpenses={setExpenses}
+          destination={destinationInfo}
+          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -580,7 +566,8 @@ function App() {
           categoryStats={categoryStats}
           revenueShares={revenueShares}
           expenses={expenses}
-          onUpdateExpenses={setExpenses}
+          destination={destinationInfo}
+          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -594,7 +581,8 @@ function App() {
           categoryStats={categoryStats}
           revenueShares={revenueShares}
           expenses={expenses}
-          onUpdateExpenses={setExpenses}
+          destination={destinationInfo}
+          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -611,8 +599,12 @@ function App() {
     ) {
       return (
         <DestinationProfileView
+          key={destinationInfo.name}
           initialData={destinationInfo}
-          onSave={setDestinationInfo}
+          onSave={destinationStore.save}
+          rating={reviews.length ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10 : 0}
+          totalReviews={reviews.length}
+          lowestTicketPrice={Math.min(...tickets.filter((t) => t.sellCounter || t.sellOnline).map(ticketPrice), Infinity)}
           onToast={showToast}
         />
       );
@@ -648,7 +640,7 @@ function App() {
       return (
         <StaffManagementView
           staffList={staffList}
-          onUpdateStaff={setStaffList}
+          onUpdateStaff={staffStore.save}
           onToast={showToast}
         />
       );
@@ -668,7 +660,7 @@ function App() {
         currentRole={currentRole}
         activeId={activeNav}
         onSelect={handleNavSelect}
-        onLogout={handleLogout}
+        onLogout={requestLogout}
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         collapsed={sidebarCollapsed}
@@ -682,7 +674,7 @@ function App() {
           onOpenMenu={() => setMenuOpen(true)}
           onOpenProfile={openProfile}
           onOpenBugReport={openBugReport}
-          onLogout={handleLogout}
+          onLogout={requestLogout}
           bookings={bookings}
           onNavSelect={handleNavSelect}
           sidebarCollapsed={sidebarCollapsed}
@@ -695,19 +687,10 @@ function App() {
       </div>
 
 
+      {logoutDialog}
+
       {/* Toast Notification */}
-      {toast && (
-        <div
-          key={toast.id}
-          role="status"
-          className="animate-fade-in-up fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-ocean-950 px-5 py-3 text-sm font-medium shadow-2xl ring-1 ring-white/10 print:hidden"
-        >
-          <CheckCircle2 className={`h-4 w-4 shrink-0 ${toast.message.toLowerCase().includes('logout') ? 'text-blue-400' : 'text-emerald-400'}`} />
-          <span className={toast.message.toLowerCase().includes('logout') ? 'text-blue-400 font-semibold' : 'text-white'}>
-            {toast.message}
-          </span>
-        </div>
-      )}
+      <Toast toast={toast} />
     </div>
   );
 }

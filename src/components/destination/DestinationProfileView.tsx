@@ -21,35 +21,30 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import type { ToastFn } from '@/components/common/feedback';
 import type { DestinationInfo } from '@/types/roles';
 import { formatRupiah } from '@/lib/bookings';
 
 type DestinationProfileViewProps = {
   initialData: DestinationInfo;
   onSave: (data: DestinationInfo) => void;
-  onToast: (message: string) => void;
+  // Dihitung dari ulasan dan jenis tiket, tidak diisi manual.
+  rating: number;
+  totalReviews: number;
+  lowestTicketPrice: number;
+  onToast: ToastFn;
 };
 
 export default function DestinationProfileView({
   initialData,
+  rating,
+  totalReviews,
+  lowestTicketPrice,
   onSave,
   onToast,
 }: DestinationProfileViewProps) {
-  const [data, setData] = useState<DestinationInfo>({
-    ...initialData,
-    images: initialData.images && initialData.images.length > 0 ? initialData.images : [
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1200&q=80',
-    ],
-    importantNotice: initialData.importantNotice || 'Seluruh pengunjung wajib mengenakan pelampung keselamatan saat bermain wahana air.',
-    lowestTicketPrice: initialData.lowestTicketPrice || 15000,
-    bestOffer: initialData.bestOffer || 'Mulai dari Rp 15.000 / orang (Diskon 10% untuk Paket Keluarga)',
-    rating: initialData.rating || 4.9,
-    totalReviews: initialData.totalReviews || 128,
-    crowdPrediction: initialData.crowdPrediction || 'Rendah (Pagi) • Sedang (Siang) • Padat / Ramai (Sore: 15.00 - 17.30)',
-    recommendation: initialData.recommendation || 'Waktu terbaik berkunjung pukul 15.30 WIB untuk menikmati panorama sunset dan snorkeling.',
-    managerContact: initialData.managerContact || 'Manajer Wisata 1 (Manajer Operasional)',
-  });
+  const [data, setData] = useState<DestinationInfo>(initialData);
+  const lowestPrice = Number.isFinite(lowestTicketPrice) ? lowestTicketPrice : 0;
 
   const [newImage, setNewImage] = useState('');
   const [newFacility, setNewFacility] = useState('');
@@ -66,7 +61,7 @@ export default function DestinationProfileView({
       const parsed = new URL(url);
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol');
     } catch {
-      onToast('URL gambar tidak valid. Gunakan tautan yang diawali https://');
+      onToast('URL gambar tidak valid. Gunakan tautan yang diawali https://', 'error');
       return;
     }
     setData((prev) => ({ ...prev, images: [...(prev.images || []), url] }));
@@ -88,11 +83,11 @@ export default function DestinationProfileView({
 
     const imageFiles = files.filter((f) => f.type.startsWith('image/'));
     if (imageFiles.length !== files.length) {
-      onToast('Beberapa file dilewati karena bukan format gambar.');
+      onToast('Beberapa file dilewati karena bukan format gambar.', 'warning');
     }
     const tooLarge = imageFiles.filter((f) => f.size > MAX_IMAGE_SIZE);
     if (tooLarge.length > 0) {
-      onToast(`${tooLarge.length} gambar dilewati karena ukurannya lebih dari 5 MB.`);
+      onToast(`${tooLarge.length} gambar dilewati karena ukurannya lebih dari 5 MB.`, 'warning');
     }
     const validFiles = imageFiles.filter((f) => f.size <= MAX_IMAGE_SIZE);
     if (validFiles.length === 0) return;
@@ -103,7 +98,7 @@ export default function DestinationProfileView({
       setData((prev) => ({ ...prev, images: [...(prev.images || []), ...dataUrls] }));
       onToast(`${dataUrls.length} gambar berhasil ditambahkan.`);
     } catch {
-      onToast('Gagal membaca file gambar. Coba lagi.');
+      onToast('Gagal membaca file gambar. Coba lagi.', 'error');
     } finally {
       setUploading(false);
     }
@@ -138,7 +133,7 @@ export default function DestinationProfileView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(data);
+    onSave({ ...data, rating, totalReviews, lowestTicketPrice: lowestPrice });
     onToast('Seluruh Data Informasi Wisata berhasil diperbarui!');
   };
 
@@ -431,8 +426,8 @@ export default function DestinationProfileView({
                     <label className="text-[11px] text-slate-500 font-medium">Harga Tiket Terendah (Rp)</label>
                     <input
                       type="number"
-                      value={data.lowestTicketPrice || 15000}
-                      onChange={(e) => setData({ ...data, lowestTicketPrice: Number(e.target.value) })}
+                      value={lowestPrice}
+                      readOnly
                       className="mt-0.5 w-full rounded-xl border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-[#286EF2] focus:outline-none"
                     />
                   </div>
@@ -462,8 +457,8 @@ export default function DestinationProfileView({
                       step="0.1"
                       min="1"
                       max="5"
-                      value={data.rating || 4.9}
-                      onChange={(e) => setData({ ...data, rating: Number(e.target.value) })}
+                      value={rating}
+                      readOnly
                       className="mt-0.5 w-full rounded-xl border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 focus:border-amber-500 focus:outline-none"
                     />
                   </div>
@@ -471,14 +466,14 @@ export default function DestinationProfileView({
                     <label className="text-[11px] text-slate-500 font-medium">Jumlah Ulasan</label>
                     <input
                       type="number"
-                      value={data.totalReviews || 128}
-                      onChange={(e) => setData({ ...data, totalReviews: Number(e.target.value) })}
+                      value={totalReviews}
+                      readOnly
                       className="mt-0.5 w-full rounded-xl border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-amber-500 focus:outline-none"
                     />
                   </div>
                 </div>
                 <p className="mt-2 text-[11px] text-amber-700 font-semibold">
-                  ★ {data.rating || 4.9} dari {data.totalReviews || 128} wisatawan terverifikasi
+                  {totalReviews ? `★ ${rating} dari ${totalReviews} ulasan pengunjung` : 'Belum ada ulasan.'}
                 </p>
               </div>
             </div>

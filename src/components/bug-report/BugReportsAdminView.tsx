@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
+import type { ToastFn } from '@/components/common/feedback';
 import BugReportDetailDrawer from '@/components/bug-report/BugReportDetailDrawer';
 import {
   BUG_PRIORITY_META,
@@ -21,7 +22,7 @@ import { useSessionProfile } from '@/lib/profile';
 import type { BugPriority, BugStatus, ReporterRole } from '@/types/bugReport';
 
 type BugReportsAdminViewProps = {
-  onToast: (message: string) => void;
+  onToast: ToastFn;
 };
 
 type RoleFilter = 'all' | ReporterRole;
@@ -102,7 +103,7 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
     if (ok) {
       onToast(`Laporan ${id} diperbarui ke status "${BUG_STATUS_META[status].label}".`);
     } else {
-      onToast('Gagal menyimpan perubahan. Penyimpanan browser penuh atau diblokir.');
+      onToast('Gagal menyimpan perubahan. Penyimpanan browser penuh atau diblokir.', 'error');
     }
   };
 

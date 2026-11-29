@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { Edit2, Layers, Plus, Tag, Trash2, X } from 'lucide-react';
-import type { TicketCategory } from '@/types/ticket';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import type { ToastFn } from '@/components/common/feedback';
+import type { TicketCategory, TicketItem } from '@/types/ticket';
 
 type TicketCategoriesViewProps = {
   categories: TicketCategory[];
+  tickets: TicketItem[];
   onUpdateCategories: (categories: TicketCategory[]) => void;
-  onToast: (message: string) => void;
+  onToast: ToastFn;
 };
 
 export default function TicketCategoriesView({
   categories,
+  tickets,
   onUpdateCategories,
   onToast,
 }: TicketCategoriesViewProps) {
@@ -19,6 +23,8 @@ export default function TicketCategoriesView({
   // Form states: Nama Kategori (Text) & Deskripsi (Textarea)
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
 
   const openAddModal = () => {
     setEditingCategory(null);
@@ -35,22 +41,34 @@ export default function TicketCategoriesView({
   };
 
   const handleDelete = (id: string, catName: string) => {
-    if (categories.length <= 1) {
-      onToast('Minimal harus ada satu kategori tiket aktif!');
+    const usedBy = tickets.filter((ticket) => ticket.categoryId === id).length;
+    if (usedBy > 0) {
+      onToast(`Kategori "${catName}" masih dipakai ${usedBy} jenis tiket, tidak bisa dihapus.`, 'warning');
       return;
     }
-    if (window.confirm(`Yakin ingin menghapus kategori "${catName}"?`)) {
-      const updated = categories.filter((c) => c.id !== id);
-      onUpdateCategories(updated);
-      onToast(`Kategori "${catName}" berhasil dihapus.`);
-    }
+    setPendingDelete({ id, name: catName });
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    onUpdateCategories(categories.filter((c) => c.id !== pendingDelete.id));
+    onToast(`Kategori "${pendingDelete.name}" berhasil dihapus.`);
+    setPendingDelete(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      onToast('Nama kategori tidak boleh kosong!');
+      onToast('Nama kategori tidak boleh kosong!', 'error');
+      return;
+    }
+
+    const duplicate = categories.some(
+      (c) => c.id !== editingCategory?.id && c.name.toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (duplicate) {
+      onToast(`Kategori "${trimmedName}" sudah ada.`, 'error');
       return;
     }
 
@@ -67,7 +85,6 @@ export default function TicketCategoriesView({
         id: `cat-${Date.now()}`,
         name: trimmedName,
         description: description.trim(),
-        price: 0,
       };
       onUpdateCategories([...categories, newCat]);
       onToast(`Kategori baru "${trimmedName}" berhasil dibuat.`);
@@ -114,6 +131,13 @@ export default function TicketCategoriesView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
+                {categories.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="py-24 text-center text-slate-400">
+                      Belum ada kategori. Buat kategori dulu sebelum membuat jenis tiket.
+                    </td>
+                  </tr>
+                )}
                 {categories.map((cat, idx) => (
                   <tr key={cat.id} className="transition-colors hover:bg-ocean-50/30">
                     <td className="w-14 px-4 py-4 text-center font-mono text-xs text-slate-400">{idx + 1}</td>
@@ -168,7 +192,7 @@ export default function TicketCategoriesView({
             Total <strong className="text-slate-800">{categories.length}</strong> kategori tiket terdaftar
           </span>
           <span className="text-[11px] text-slate-400">
-            Kategori ini langsung terhubung pada form pemesanan tiket loket &amp; kasir
+            Bebas ditentukan pengelola, misalnya Dewasa, Anak-anak, atau Paket
           </span>
         </div>
       </div>
@@ -206,7 +230,7 @@ export default function TicketCategoriesView({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Tiket Dewasa VIP"
+                  placeholder="Contoh: Dewasa, Anak-anak, Paket Keluarga"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 transition focus:border-ocean-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ocean-50"
                 />
               </div>
@@ -244,6 +268,15 @@ export default function TicketCategoriesView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Hapus Kategori"
+        message={`Yakin ingin menghapus kategori "${pendingDelete?.name}"?`}
+        confirmLabel="Ya, Hapus"
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

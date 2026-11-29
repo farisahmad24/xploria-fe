@@ -42,6 +42,14 @@ export const endMitraSession = () => writeStored(MITRA_SESSION_KEY, null);
 const readMitraSession = (role: UserRole) =>
   role === 'Manajer' ? readStored<MitraSession | null>(MITRA_SESSION_KEY, null) : null;
 
+export const DEMO_ACCOUNT = 'demo';
+
+/** Mitra yang sedang login, atau null untuk akun demo. */
+export const readMitraAccountInfo = () => readStored<MitraSession | null>(MITRA_SESSION_KEY, null);
+
+/** Pemisah data per akun: 'demo' untuk akun contoh, email untuk mitra. */
+export const readAccountId = () => readMitraAccountInfo()?.email ?? DEMO_ACCOUNT;
+
 /** Hash password mitra yang sudah diganti lewat "Profil Saya", atau null. */
 export const getChangedMitraPasswordHash = (email: string) =>
   readStored<StoredProfile | null>(mitraProfileKey(email), null)?.passwordHash ?? null;

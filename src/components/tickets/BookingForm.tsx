@@ -18,20 +18,33 @@ import {
   Tag,
   Wallet,
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import Alert from '@/components/common/Alert';
 import SlantedTicket from '@/components/common/SlantedTicket';
-import { ticketCategories } from '@/data/ticketCategories';
 import {
   MAX_QUANTITY_PER_CATEGORY,
   buildBookingItems,
+  counterTickets,
   formatRupiah,
   formatVisitDate,
+  ticketPrice,
   toIsoDate,
   validateDraft,
 } from '@/lib/bookings';
-import type { mendatang, BookingDraft, BookingType, DraftErrors, PaymentMethod } from '@/types/ticket';
+import type {
+  Booking,
+  BookingDraft,
+  BookingType,
+  DraftErrors,
+  PaymentMethod,
+  TicketCategory,
+  TicketItem,
+} from '@/types/ticket';
 
 type BookingFormProps = {
-  onCreate: (draft: BookingDraft) => mendatang;
+  tickets: TicketItem[];
+  categories: TicketCategory[];
+  onCreate: (draft: BookingDraft) => Booking;
   isSessionOpen?: boolean;
   onCloseOrder?: () => void;
   onOpenNewSession?: () => void;
@@ -50,6 +63,8 @@ function inputStateClass(hasError: boolean) {
 }
 
 export default function BookingForm({
+  tickets,
+  categories,
   onCreate,
   isSessionOpen = true,
   onCloseOrder,
@@ -64,8 +79,6 @@ export default function BookingForm({
     visitorName: '',
     phone: '',
     visitDate: todayIso,
-    durationDays: 1,
-    visitEndDate: todayIso,
     quantities: {},
     bookingType: 'hari_ini',
     paymentMethod: 'cash',
@@ -73,41 +86,21 @@ export default function BookingForm({
 
   const [draft, setDraft] = useState<BookingDraft>(emptyDraft);
   const [errors, setErrors] = useState<DraftErrors>({});
-  const [confirmed, setConfirmed] = useState<mendatang | null>(null);
-
-  // Helper kalkulasi rentang hari & tanggal selesai
-  const calculateEndDate = (startDateIso: string, days: number): string => {
-    if (!startDateIso) return '';
-    try {
-      const d = new Date(`${startDateIso}T00:00:00`);
-      d.setDate(d.getDate() + (days - 1));
-      return toIsoDate(d);
-    } catch {
-      return startDateIso;
-    }
-  };
-
-  const calculateDuration = (startDateIso: string, endDateIso: string): number => {
-    if (!startDateIso || !endDateIso) return 1;
-    try {
-      const start = new Date(`${startDateIso}T00:00:00`).getTime();
-      const end = new Date(`${endDateIso}T00:00:00`).getTime();
-      const diff = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
-      return Math.max(1, diff);
-    } catch {
-      return 1;
-    }
-  };
+  const [confirmed, setConfirmed] = useState<Booking | null>(null);
 
   // Fitur Potongan Harga / Diskon Tiket
   const [discountType, setDiscountType] = useState<'percent' | 'nominal'>('percent');
   const [discountValue, setDiscountValue] = useState<string>('0');
 
-  const selectedItems = buildBookingItems(draft.quantities, ticketCategories);
+  const sellable = counterTickets(tickets, categories);
+  const categoryName = (id: string) => categories.find((category) => category.id === id)?.name ?? '';
+  const selectedItems = buildBookingItems(draft.quantities, sellable);
   const totalTickets = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
-  const duration = Math.max(1, draft.durationDays || 1);
-  const subtotalBase = selectedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const subtotalPrice = subtotalBase * duration;
+  const totalPeople = selectedItems.reduce(
+    (sum, item) => sum + item.quantity * (item.peoplePerTicket ?? 1),
+    0
+  );
+  const subtotalPrice = selectedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   const numericDiscount = Math.max(0, parseFloat(discountValue) || 0);
   const discountAmount = useMemo(() => {
@@ -128,39 +121,8 @@ export default function BookingForm({
       bookingType: type,
       // Jika Hari ini-> kunci tanggal ke hari ini. Jika mendatang -> kosongkan atau set besok
       visitDate: type === 'hari_ini' ? todayIso : '',
-      durationDays: 1,
-      visitEndDate: type === 'hari_ini' ? todayIso : '',
     }));
     setErrors((current) => ({ ...current, visitDate: undefined }));
-  };
-
-  const handleDurationChange = (days: number) => {
-    const end = draft.visitDate ? calculateEndDate(draft.visitDate, days) : '';
-    setDraft((curr) => ({
-      ...curr,
-      durationDays: days,
-      visitEndDate: end,
-    }));
-  };
-
-  const handleStartDateChange = (startDate: string) => {
-    const days = draft.durationDays || 1;
-    const end = startDate ? calculateEndDate(startDate, days) : '';
-    setDraft((curr) => ({
-      ...curr,
-      visitDate: startDate,
-      visitEndDate: end,
-    }));
-    setErrors((curr) => ({ ...curr, visitDate: undefined }));
-  };
-
-  const handleEndDateChange = (endDate: string) => {
-    const days = calculateDuration(draft.visitDate, endDate);
-    setDraft((curr) => ({
-      ...curr,
-      visitEndDate: endDate,
-      durationDays: days,
-    }));
   };
 
   const updateField = <K extends keyof BookingDraft>(key: K, value: BookingDraft[K]) => {
@@ -181,12 +143,15 @@ export default function BookingForm({
     event.preventDefault();
     if (!isSessionOpen) return;
 
-    const nextErrors = validateDraft(draft, todayIso);
+    // Buang tiket yang sudah tidak dijual sejak jumlahnya dipilih.
+    const quantities = Object.fromEntries(selectedItems.map((item) => [item.ticketTypeId, item.quantity]));
+    const nextErrors = validateDraft({ ...draft, quantities }, todayIso);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     const draftPayload: BookingDraft = {
       ...draft,
+      quantities,
       discountType,
       discountValue: numericDiscount,
       discountAmount,
@@ -217,7 +182,7 @@ export default function BookingForm({
               : 'bg-sky-100 text-sky-800'
               }`}
           >
-            {isHariIni ? '✓ Pemesanan Hari ini(Langsung Aktif)' : '📅 mendatang Terjadwal'}
+            {isHariIni ? '✓ Pemesanan Hari ini' : '📅 Terjadwal'}
           </span>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase text-slate-700">
             Metode: {confirmed.paymentMethod.toUpperCase()}
@@ -227,6 +192,29 @@ export default function BookingForm({
         <p className="mt-5 rounded-2xl bg-ocean-50 px-4 py-4 font-mono text-2xl font-bold tracking-wider text-[#286EF2]">
           {confirmed.code}
         </p>
+
+        <div className="mt-6">
+          <p className="text-sm font-bold text-ocean-900">
+            {confirmed.entries?.length ?? 0} tiket &bull; satu QR per tiket
+          </p>
+          <ul className="mt-3 flex flex-wrap justify-center gap-3">
+            {confirmed.entries?.map((entry, index) => (
+              <li key={entry.code} className="flex w-48 flex-col items-center rounded-2xl border border-slate-200 p-3">
+                <QRCodeSVG value={entry.code} size={144} marginSize={2} title={`QR tiket ${entry.code}`} />
+                <p className="mt-2 text-xs font-bold text-slate-900">{entry.ticketName}</p>
+                <p className="text-[11px] text-slate-500">
+                  Tiket {index + 1} &bull; {entry.peopleCount} orang
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {entry.validFrom === entry.validUntil
+                    ? `Berlaku ${formatVisitDate(entry.validFrom)}`
+                    : `${formatVisitDate(entry.validFrom)} s/d ${formatVisitDate(entry.validUntil)}`}
+                </p>
+                <p className="mt-1 break-all font-mono text-[10px] font-bold text-[#286EF2]">{entry.code}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <dl className="mt-6 space-y-3 rounded-2xl border border-ocean-100 p-5 text-left text-sm">
           <div className="flex justify-between gap-4">
@@ -241,11 +229,6 @@ export default function BookingForm({
             <dt className="text-slate-500">Tanggal Kunjungan</dt>
             <dd className="font-semibold text-ocean-900 text-right">
               {formatVisitDate(confirmed.visitDate)}
-              {confirmed.durationDays && confirmed.durationDays > 1 && confirmed.visitEndDate ? (
-                <span className="block text-xs font-normal text-slate-500">
-                  s/d {formatVisitDate(confirmed.visitEndDate)} ({confirmed.durationDays} Hari)
-                </span>
-              ) : null}
             </dd>
           </div>
           <div className="flex justify-between gap-4">
@@ -379,17 +362,9 @@ export default function BookingForm({
 
       {/* Lock Banner if session is closed */}
       {!isSessionOpen && (
-        <div className="rounded-3xl border border-rose-200 bg-rose-50/80 p-5 text-rose-900 shadow-sm">
-          <div className="flex items-start gap-3">
-            <Lock className="h-5 w-5 shrink-0 text-rose-600 mt-0.5" />
-            <div>
-              <h3 className="text-sm font-bold">Sesi Kasir Hari iniTelah Ditutup (Close Order)</h3>
-              <p className="mt-1 text-xs leading-relaxed text-rose-800">
-                Seluruh transaksi pada sesi ini telah dikunci untuk keperluan rekonsiliasi kas dan pembukuan harian. Tidak ada transaksi baru yang dapat dibuat. Klik tombol <strong>&quot;Buka Sesi Kasir Baru&quot;</strong> jika Anda ingin memulai shift pelayanan berikutnya.
-              </p>
-            </div>
-          </div>
-        </div>
+        <Alert tone="error" title="Sesi Kasir Hari ini Telah Ditutup (Close Order)">
+          Seluruh transaksi pada sesi ini telah dikunci untuk keperluan rekonsiliasi kas dan pembukuan harian. Tidak ada transaksi baru yang dapat dibuat. Klik tombol <strong>&quot;Buka Sesi Kasir Baru&quot;</strong> jika Anda ingin memulai shift pelayanan berikutnya.
+        </Alert>
       )}
 
       {/* ── 1. PEMISAHAN TIPE PEMESANAN TIKET (TAB SWITCH) ── */}
@@ -426,7 +401,7 @@ export default function BookingForm({
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                Tanggal terkunci otomatis pada Hari ini({formatVisitDate(todayIso)}). Tiket langsung siap dipindai di gerbang.
+                Tanggal terkunci otomatis pada hari ini ({formatVisitDate(todayIso)}). Tiket langsung siap dipindai di gerbang.
               </p>
             </div>
           </button>
@@ -459,7 +434,7 @@ export default function BookingForm({
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                Pilih tanggal kunjungan di masa depan. Tiket berstatus mendatang dan aktif ketika tanggal kunjungan tiba.
+                Pilih tanggal kunjungan di masa depan. Tiket berlaku mulai tanggal tersebut.
               </p>
             </div>
           </button>
@@ -477,19 +452,38 @@ export default function BookingForm({
             </div>
             {errors.quantities && <p className="mt-3 text-sm text-rose-500">{errors.quantities}</p>}
 
+            {sellable.length === 0 && (
+              <Alert tone="warning" className="mt-5">
+                Belum ada tiket yang dijual di loket. Minta pengelola mengaktifkan pilihan
+                &quot;Jual di loket&quot; pada jenis tiket.
+              </Alert>
+            )}
+
             <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {ticketCategories.map((category) => {
-                const quantity = draft.quantities[category.id] ?? 0;
+              {sellable.map((ticket) => {
+                const quantity = draft.quantities[ticket.id] ?? 0;
                 return (
                   <li
-                    key={category.id}
+                    key={ticket.id}
                     className={`flex h-full min-h-[160px] flex-col justify-between gap-4 rounded-2xl border p-4 transition-colors ${quantity > 0 ? 'border-ocean-400 bg-ocean-50/60' : 'border-ocean-100 bg-white'
                       } ${!isSessionOpen ? 'opacity-60' : ''}`}
                   >
                     <div>
-                      <p className="font-semibold text-ocean-900">{category.name}</p>
-                      <p className="mt-0.5 min-h-[36px] text-xs leading-relaxed text-slate-500">{category.description}</p>
-                      <p className="mt-2 text-sm font-bold text-ocean-700">{formatRupiah(category.price)}</p>
+                      <span className="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#286EF2]">
+                        {categoryName(ticket.categoryId)}
+                      </span>
+                      <p className="mt-1 font-semibold text-ocean-900">{ticket.name}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                        {ticket.peoplePerTicket} orang / tiket &bull; berlaku di tanggal kunjungan
+                      </p>
+                      <p className="mt-2 text-sm font-bold text-ocean-700">
+                        {formatRupiah(ticketPrice(ticket))}
+                        {ticket.discount > 0 && (
+                          <span className="ml-2 text-xs font-normal text-slate-400 line-through">
+                            {formatRupiah(ticket.price)}
+                          </span>
+                        )}
+                      </p>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-slate-400">Jumlah</span>
@@ -497,8 +491,8 @@ export default function BookingForm({
                         <button
                           type="button"
                           disabled={!isSessionOpen || quantity === 0}
-                          onClick={() => updateQuantity(category.id, quantity - 1)}
-                          aria-label={`Kurangi ${category.name}`}
+                          onClick={() => updateQuantity(ticket.id, quantity - 1)}
+                          aria-label={`Kurangi ${ticket.name}`}
                           className="flex h-8 w-8 items-center justify-center rounded-lg border border-ocean-200 text-ocean-700 transition hover:bg-ocean-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Minus className="h-3.5 w-3.5" />
@@ -509,8 +503,8 @@ export default function BookingForm({
                         <button
                           type="button"
                           disabled={!isSessionOpen || quantity >= MAX_QUANTITY_PER_CATEGORY}
-                          onClick={() => updateQuantity(category.id, quantity + 1)}
-                          aria-label={`Tambah ${category.name}`}
+                          onClick={() => updateQuantity(ticket.id, quantity + 1)}
+                          aria-label={`Tambah ${ticket.name}`}
                           className="flex h-8 w-8 items-center justify-center rounded-lg bg-ocean-600 text-white transition hover:bg-ocean-700 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -552,7 +546,7 @@ export default function BookingForm({
                 {errors.phone && <span className="text-xs text-rose-500">{errors.phone}</span>}
               </label>
 
-              {/* Tanggal Kunjungan & Range Hari mendatang */}
+              {/* Tanggal Kunjungan */}
               <div className="flex flex-col gap-2.5 text-sm font-medium text-slate-600 sm:col-span-2">
                 <div className="flex items-center justify-between">
                   <span>Tanggal Kunjungan</span>
@@ -578,89 +572,17 @@ export default function BookingForm({
                     />
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-blue-200/80 bg-blue-50/50 p-4 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <Clock className="h-4 w-4 text-[#286EF2]" />
-                        Berapa Lama di Tempat Wisata? (Durasi &amp; Rentang Tanggal)
-                      </span>
-                      <span className="text-xs font-bold text-[#286EF2] bg-white px-2.5 py-0.5 rounded-full border border-blue-200 shadow-xs">
-                        {draft.durationDays || 1} Hari {((draft.durationDays || 1) > 1) ? `(${((draft.durationDays || 1) - 1)} Malam)` : '(Same-Day)'}
-                      </span>
-                    </div>
-
-                    {/* Quick Duration Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-slate-500">Pilihan Cepat:</span>
-                      {[
-                        { days: 1, label: '1 Hari' },
-                        { days: 2, label: '2 Hari 1 Malam' },
-                        { days: 3, label: '3 Hari 2 Malam' },
-                        { days: 4, label: '4 Hari 3 Malam' },
-                        { days: 5, label: '5 Hari 4 Malam' },
-                      ].map((item) => (
-                        <button
-                          key={item.days}
-                          type="button"
-                          disabled={!isSessionOpen}
-                          onClick={() => handleDurationChange(item.days)}
-                          className={`rounded-xl px-2.5 py-1 text-xs font-bold transition-all ${(draft.durationDays || 1) === item.days
-                            ? 'bg-[#286EF2] text-white shadow-xs'
-                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-                            }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Date Range Inputs */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                          Tanggal Datang (Check-in) <span className="text-rose-500">*</span>
-                        </span>
-                        <div className="relative">
-                          <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                          <input
-                            type="date"
-                            min={todayIso}
-                            value={draft.visitDate}
-                            onChange={(e) => handleStartDateChange(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-bold text-slate-800 focus:border-[#286EF2] focus:outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                          Tanggal Pulang (Check-out)
-                        </span>
-                        <div className="relative">
-                          <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                          <input
-                            type="date"
-                            min={draft.visitDate || todayIso}
-                            value={draft.visitEndDate || draft.visitDate}
-                            onChange={(e) => handleEndDateChange(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-bold text-slate-800 focus:border-[#286EF2] focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {draft.visitDate && (
-                      <div className="rounded-xl bg-white p-2.5 text-xs text-slate-600 border border-blue-100 flex items-center justify-between">
-                        <span>
-                          Rentang Jadwal:{' '}
-                          <strong className="text-slate-900">{formatVisitDate(draft.visitDate)}</strong> s/d{' '}
-                          <strong className="text-slate-900">{formatVisitDate(draft.visitEndDate || draft.visitDate)}</strong>
-                        </span>
-                        <span className="font-extrabold text-[#286EF2]">
-                          Total {draft.durationDays || 1} Hari {((draft.durationDays || 1) > 1) ? `(Tarif × ${draft.durationDays})` : ''}
-                        </span>
-                      </div>
-                    )}
+                  <div className="relative">
+                    <CalendarDays className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="date"
+                      min={todayIso}
+                      disabled={!isSessionOpen}
+                      aria-label="Tanggal kunjungan"
+                      value={draft.visitDate}
+                      onChange={(e) => updateField('visitDate', e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-xs font-bold text-slate-800 focus:border-[#286EF2] focus:outline-none"
+                    />
                   </div>
                 )}
                 {errors.visitDate && <span className="text-xs text-rose-500">{errors.visitDate}</span>}
@@ -829,14 +751,6 @@ export default function BookingForm({
                 {draft.bookingType === 'hari_ini' ? 'Hari ini' : 'mendatang'}
               </span>
             </div>
-            {draft.bookingType === 'mendatang' && (
-              <div className="flex justify-between border-t border-slate-200/60 pt-1 text-[11px]">
-                <span className="text-slate-500">Durasi:</span>
-                <span className="font-bold text-slate-800">
-                  {draft.durationDays || 1} Hari ({draft.visitDate ? formatVisitDate(draft.visitDate) : '-'} s/d {draft.visitEndDate ? formatVisitDate(draft.visitEndDate) : '-'})
-                </span>
-              </div>
-            )}
           </div>
 
           {selectedItems.length === 0 ? (
@@ -844,13 +758,13 @@ export default function BookingForm({
           ) : (
             <ul className="mt-5 space-y-3">
               {selectedItems.map((item) => {
-                const itemTotal = item.unitPrice * item.quantity * duration;
+                const itemTotal = item.unitPrice * item.quantity;
                 return (
-                  <li key={item.categoryId} className="flex justify-between gap-3 text-sm">
+                  <li key={item.ticketTypeId} className="flex justify-between gap-3 text-sm">
                     <span className="text-slate-600">
                       {item.name}{' '}
                       <span className="text-slate-400">
-                        x{item.quantity} {duration > 1 ? `(${duration} hari)` : ''}
+                        x{item.quantity}
                       </span>
                     </span>
                     <span className="font-semibold text-ocean-900">
@@ -863,16 +777,9 @@ export default function BookingForm({
           )}
 
           <div className="mt-5 space-y-2 border-t border-ocean-100 pt-4">
-            {duration > 1 && (
-              <div className="flex items-center justify-between rounded-lg bg-blue-50/80 px-2.5 py-1.5 text-xs text-[#286EF2]">
-                <span className="font-medium">Durasi Kunjungan:</span>
-                <span className="font-bold">{duration} Hari (Tarif × {duration})</span>
-              </div>
-            )}
-
             <div className="flex items-center justify-between text-sm">
               <span className="text-slate-500">
-                Subtotal ({totalTickets} tiket{duration > 1 ? ` × ${duration} hari` : ''})
+                Subtotal ({totalTickets} tiket, {totalPeople} orang)
               </span>
               <span className="font-semibold text-slate-800">{formatRupiah(subtotalPrice)}</span>
             </div>

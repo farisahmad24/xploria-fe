@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { ChevronDown, BarChart3 } from 'lucide-react';
-import { chartRanges } from '@/data/dashboardData';
+import { buildVisitorSeries } from '@/lib/stats';
+import type { Booking } from '@/types/ticket';
 import { buildSmoothPath, type Point } from '@/lib/chartPath';
 
 const WIDTH = 640;
@@ -10,17 +11,23 @@ const Y_TICKS = 4;
 
 const numberFormat = new Intl.NumberFormat('id-ID');
 
-export default function ActivityChart() {
+const chartRanges = [
+  { id: '7d', label: '7 Hari Terakhir', days: 7 },
+  { id: '30d', label: '30 Hari Terakhir', days: 30 },
+];
+
+export default function ActivityChart({ bookings }: { bookings: Booking[] }) {
   const [rangeId, setRangeId] = useState(chartRanges[0].id);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const gradientId = useId();
 
   const range = chartRanges.find((item) => item.id === rangeId) ?? chartRanges[0];
-  const { values, labels } = range;
+  const { values, labels } = useMemo(() => buildVisitorSeries(bookings, range.days), [bookings, range.days]);
 
   const { points, yTicks, average } = useMemo(() => {
     const maxValue = Math.max(...values);
-    const yMax = Math.ceil(maxValue / 500) * 500;
+    // Kelipatan 4 supaya label sumbu selalu bilangan bulat, termasuk saat belum ada data.
+    const yMax = Math.max(1, Math.ceil(maxValue / Y_TICKS)) * Y_TICKS;
     const plotWidth = PLOT.right - PLOT.left;
     const plotHeight = PLOT.bottom - PLOT.top;
 

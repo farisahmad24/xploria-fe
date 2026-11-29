@@ -1,8 +1,9 @@
+import { countPeople } from '@/lib/stats';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import SlantedTicket from '@/components/common/SlantedTicket';
 import { toIsoDate } from '@/lib/bookings';
-import type { mendatang } from '@/types/ticket';
+import type { Booking } from '@/types/ticket';
 
 const MONTH_NAMES_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -13,15 +14,26 @@ const MONTH_NAMES_ID = [
 const DAY_NAMES_UPPER = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'];
 
 type MiniCalendarProps = {
-  bookings: mendatang[];
+  bookings: Booking[];
   onNavigateToCalendar?: () => void;
+  // Opsional: dipakai halaman jadwal supaya daftar pesanannya mengikuti tanggal yang diklik.
+  selectedDate?: string;
+  onSelectDate?: (date: string) => void;
 };
 
-export default function MiniCalendar({ bookings, onNavigateToCalendar }: MiniCalendarProps) {
-  // Default to November 2026 to match application timeline
-  const [currentYear, setCurrentYear] = useState(2026);
-  const [currentMonth, setCurrentMonth] = useState(10); // 10 = November
-  const [selectedDate, setSelectedDate] = useState('2026-11-11');
+export default function MiniCalendar({
+  bookings,
+  onNavigateToCalendar,
+  selectedDate: controlledDate,
+  onSelectDate,
+}: MiniCalendarProps) {
+  // Mulai dari bulan tanggal terpilih, atau bulan ini.
+  const start = () => (controlledDate ? new Date(`${controlledDate}T00:00:00`) : new Date());
+  const [currentYear, setCurrentYear] = useState(() => start().getFullYear());
+  const [currentMonth, setCurrentMonth] = useState(() => start().getMonth());
+  const [ownDate, setOwnDate] = useState(() => toIsoDate(new Date()));
+  const selectedDate = controlledDate ?? ownDate;
+  const selectDate = onSelectDate ?? setOwnDate;
 
   const todayIso = toIsoDate(new Date());
 
@@ -86,7 +98,7 @@ export default function MiniCalendar({ bookings, onNavigateToCalendar }: MiniCal
 
   // Map bookings by date
   const bookingsByDate = useMemo(() => {
-    const map = new Map<string, mendatang[]>();
+    const map = new Map<string, Booking[]>();
     for (const b of bookings) {
       const list = map.get(b.visitDate) || [];
       list.push(b);
@@ -99,7 +111,7 @@ export default function MiniCalendar({ bookings, onNavigateToCalendar }: MiniCal
   const selectedBookings = bookingsByDate.get(selectedDate) || [];
   const selectedCount = selectedBookings.length;
   const selectedVisitors = selectedBookings.reduce(
-    (sum, b) => sum + b.items.reduce((s, it) => s + it.quantity, 0),
+    (sum, b) => sum + countPeople(b),
     0
   );
 
@@ -172,11 +184,11 @@ export default function MiniCalendar({ bookings, onNavigateToCalendar }: MiniCal
               <button
                 key={cell.dateStr}
                 type="button"
-                onClick={() => setSelectedDate(cell.dateStr)}
+                onClick={() => selectDate(cell.dateStr)}
                 title={
                   hasBooking
                     ? `${cell.dateStr}: ${dayBookings.length} mendatang (${dayBookings.reduce(
-                      (s, b) => s + b.items.reduce((acc, it) => acc + it.quantity, 0),
+                      (s, b) => s + countPeople(b),
                       0
                     )} pengunjung)`
                     : cell.dateStr

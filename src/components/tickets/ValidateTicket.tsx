@@ -13,14 +13,15 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import Alert from '@/components/common/Alert';
 import SlantedTicket from '@/components/common/SlantedTicket';
 import { formatNumber, formatRupiah, formatVisitDate } from '@/lib/bookings';
-import type { mendatang, ValidationResult } from '@/types/ticket';
+import type { Booking, ValidationResult } from '@/types/ticket';
 import { QrScannerModal } from './QrScannerModal';
 
 type ValidateTicketProps = {
   onValidate: (code: string) => ValidationResult;
-  bookings?: mendatang[];
+  bookings?: Booking[];
 };
 
 export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTicketProps) {
@@ -86,7 +87,9 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
     window.scrollTo({ top: 120, behavior: 'smooth' });
   };
 
-  const mendatang = result && result.kind !== 'not_found' ? result.mendatang : null;
+  const booking = result && result.kind !== 'not_found' ? result.booking : null;
+  const entry = result && result.kind !== 'not_found' ? result.entry : null;
+  const nextCode = (b: Booking) => b.entries?.find((item) => !item.checkedInAt)?.code ?? '';
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -179,7 +182,7 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
                 setCode(event.target.value);
                 setFormError('');
               }}
-              placeholder="Contoh: TK-20261108-001 (atau scan QR)"
+              placeholder="Contoh: TK-20261129-7KQ2MXPA (atau scan QR)"
               aria-label="Kode tiket"
               aria-invalid={!!formError}
               className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3.5 pl-11 pr-4 font-mono text-sm uppercase tracking-wider text-slate-800 placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 transition focus:border-[#286EF2] focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100"
@@ -209,48 +212,27 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
       {result && (
         <section
           role="status"
-          className={`animate-fade-in-up w-full rounded-3xl border p-6 shadow-card sm:p-8 ${result.kind === 'valid' ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'
-            }`}
+          className="animate-fade-in-up w-full rounded-3xl border border-slate-200/80 bg-white p-6 shadow-card sm:p-8"
         >
           {result.kind === 'not_found' && (
-            <div className="flex items-start gap-4">
-              <XCircle className="mt-0.5 h-7 w-7 shrink-0 text-rose-500" />
-              <div>
-                <p className="font-bold text-rose-700 text-base">Kode Tiket Tidak Ditemukan</p>
-                <p className="mt-1 text-sm text-rose-600/80">
-                  Kode tiket tidak terdaftar pada database sistem wisata. Pastikan nomor tiket tidak salah ketik.
-                </p>
-              </div>
-            </div>
+            <Alert tone="error" title="Kode Tiket Tidak Ditemukan">
+              Kode tiket tidak terdaftar pada database sistem wisata. Pastikan nomor tiket tidak salah ketik.
+            </Alert>
           )}
 
           {result.kind === 'already_validated' && (
-            <div className="flex items-start gap-4">
-              <ShieldAlert className="mt-0.5 h-7 w-7 shrink-0 text-amber-500" />
-              <div>
-                <p className="font-bold text-amber-700 text-base">Tiket Sudah Pernah Divalidasi</p>
-                <p className="mt-1 text-sm text-amber-700/80">
-                  Tiket ini telah digunakan sebelumnya untuk masuk. Tidak dapat digunakan kembali untuk masuk ganda.
-                </p>
-              </div>
-            </div>
+            <Alert tone="warning" title="Tiket Sudah Pernah Divalidasi">
+              Tiket ini telah digunakan sebelumnya untuk masuk. Tidak dapat digunakan kembali untuk masuk ganda.
+            </Alert>
           )}
 
           {result.kind === 'valid' && (
-            <div className="flex items-start gap-4">
-              <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-500" />
-              <div>
-                <p className="font-bold text-emerald-700 text-base">
-                  Tiket Valid • Pengunjung Dipersilakan Masuk
-                </p>
-                <p className="mt-1 text-sm text-emerald-700/80">
-                  Verifikasi gerbang berhasil. Status tiket telah otomatis diperbarui menjadi &quot;Tervalidasi / Masuk&quot;.
-                </p>
-              </div>
-            </div>
+            <Alert tone="success" title="Tiket Valid • Pengunjung Dipersilakan Masuk">
+              Verifikasi gerbang berhasil. Tiket ini sudah tercatat masuk.
+            </Alert>
           )}
 
-          {mendatang && (
+          {booking && (
             <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 p-5 text-sm shadow-xs">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
                 Informasi Detail Tiket Terverifikasi
@@ -258,26 +240,34 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl bg-slate-50 p-3">
                   <dt className="text-xs text-slate-500">Nama Pengunjung</dt>
-                  <dd className="mt-0.5 font-bold text-slate-900">{mendatang.visitorName}</dd>
+                  <dd className="mt-0.5 font-bold text-slate-900">{booking.visitorName}</dd>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
                   <dt className="text-xs text-slate-500">Kode Tiket</dt>
-                  <dd className="mt-0.5 font-mono font-bold text-[#286EF2]">{mendatang.code}</dd>
+                  <dd className="mt-0.5 break-all font-mono font-bold text-[#286EF2]">{entry?.code}</dd>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
                   <dt className="text-xs text-slate-500">Tanggal Kunjungan</dt>
-                  <dd className="mt-0.5 font-bold text-slate-900">{formatVisitDate(mendatang.visitDate)}</dd>
+                  <dd className="mt-0.5 font-bold text-slate-900">{formatVisitDate(booking.visitDate)}</dd>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
                   <dt className="text-xs text-slate-500">Total Nominal</dt>
-                  <dd className="mt-0.5 font-extrabold text-emerald-700">{formatRupiah(mendatang.total)}</dd>
+                  <dd className="mt-0.5 font-extrabold text-emerald-700">{formatRupiah(booking.total)}</dd>
                 </div>
+                {entry && (
+                  <div className="sm:col-span-2 lg:col-span-4 rounded-xl bg-emerald-50 p-3">
+                    <dt className="text-xs text-slate-500">Tiket yang dipindai</dt>
+                    <dd className="mt-0.5 font-bold text-slate-900">
+                      {entry.ticketName} &bull; berlaku untuk {entry.peopleCount} orang
+                    </dd>
+                  </div>
+                )}
                 <div className="sm:col-span-2 lg:col-span-4 rounded-xl bg-slate-50 p-3">
                   <dt className="text-xs text-slate-500">Rincian Tiket &amp; Jumlah Orang</dt>
                   <dd className="mt-1 flex flex-wrap gap-2">
-                    {mendatang.items.map((item) => (
+                    {booking.items.map((item) => (
                       <span
-                        key={item.categoryId}
+                        key={item.ticketTypeId}
                         className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs border border-slate-200"
                       >
                         {item.name}: <strong>{item.quantity} Tiket</strong>
@@ -438,7 +428,7 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
                           ) : (
                             <button
                               type="button"
-                              onClick={() => handleQuickValidate(b.code)}
+                              onClick={() => handleQuickValidate(nextCode(b))}
                               className="inline-flex items-center gap-1.5 rounded-lg bg-[#286EF2] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-blue-600 transition"
                               title="Klik untuk langsung validasi tiket ini"
                             >
@@ -502,7 +492,7 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
           inputRef.current?.focus();
           window.scrollTo({ top: 120, behavior: 'smooth' });
         }}
-        pendingSampleCodes={pendingBookings.slice(0, 3).map((b) => b.code)}
+        pendingSampleCodes={pendingBookings.slice(0, 3).map(nextCode).filter(Boolean)}
       />
     </div>
   );

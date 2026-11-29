@@ -1,4 +1,5 @@
 import { ArrowLeft, Ban, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import Alert from '@/components/common/Alert';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import { OPERATOR_TYPES, findRegistrationByEmail, getReview } from '@/lib/mitraRegistration';
 
@@ -76,12 +77,11 @@ export default function MitraStatusPage({ email, onBackToLogin, onResubmit }: Pr
             <p className="mt-1 text-sm text-slate-500">{view.text}</p>
 
             {reason && (
-              <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm">
-                <p className="font-bold text-rose-800">{reason}</p>
+              <Alert tone="error" title={reason} className="mt-4">
                 {review?.status === 'REJECTED' && review.rejectionNote && (
                   <p className="mt-1 text-slate-600">{review.rejectionNote}</p>
                 )}
-              </div>
+              </Alert>
             )}
 
             <dl className="mt-5 divide-y divide-slate-100 rounded-2xl border border-slate-200 text-sm">

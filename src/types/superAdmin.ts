@@ -74,4 +74,4 @@ export interface AuditLogEntry {
   details?: string;
 }
 
-export type SuperAdminTab = 'validasi-mitra' | 'audit-log' | 'laporan-bug' | 'profil';
+export type SuperAdminTab = 'validasi-mitra' | 'aktivasi-online' | 'audit-log' | 'laporan-bug' | 'profil';

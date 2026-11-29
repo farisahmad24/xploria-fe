@@ -1,3 +1,4 @@
+import { countPeople } from '@/lib/stats';
 import { useState, useEffect } from 'react';
 import {
   ArrowLeft,
@@ -9,9 +10,10 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import type { ToastFn } from '@/components/common/feedback';
 import { formatNumber, formatRupiah } from '@/lib/bookings';
-import type { OperationalExpense, RevenueShareItem, VisitorCategoryStat } from '@/types/roles';
-import type { mendatang } from '@/types/ticket';
+import type { OperationalExpense, RevenueShareItem, VisitorCategoryStat, DestinationInfo } from '@/types/roles';
+import type { Booking } from '@/types/ticket';
 
 export type ReportTabType =
   | 'visitors-cat'
@@ -23,12 +25,13 @@ export type ReportTabType =
 
 type ReportsViewProps = {
   activeTab: ReportTabType;
-  bookings: mendatang[];
+  bookings: Booking[];
   categoryStats: VisitorCategoryStat[];
   revenueShares: RevenueShareItem[];
   expenses: OperationalExpense[];
+  destination: DestinationInfo;
   onUpdateExpenses: (expenses: OperationalExpense[]) => void;
-  onToast: (message: string) => void;
+  onToast: ToastFn;
 };
 
 export default function ReportsView({
@@ -37,6 +40,7 @@ export default function ReportsView({
   categoryStats,
   revenueShares,
   expenses,
+  destination,
   onUpdateExpenses,
   onToast,
 }: ReportsViewProps) {
@@ -56,16 +60,15 @@ export default function ReportsView({
   const totalRevenue = bookings.reduce((sum, b) => sum + b.total, 0);
   const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
   const netIncome = totalRevenue - totalExpenses;
-  const totalVisitors = bookings.reduce(
-    (sum, b) => sum + b.items.reduce((acc, it) => acc + it.quantity, 0),
-    0
-  );
+  const totalVisitors = bookings.reduce((sum, b) => sum + countPeople(b), 0);
+  const totalShare = revenueShares.reduce((sum, item) => sum + item.sharePercentage, 0);
+  const period = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 
   const handleAddExpense = (e: React.FormEvent) => {
     e.preventDefault();
     const amount = parseInt(newExpenseAmount, 10);
     if (isNaN(amount) || amount <= 0) {
-      onToast('Nominal pengeluaran tidak valid');
+      onToast('Nominal pengeluaran tidak valid', 'error');
       return;
     }
     const newExp: OperationalExpense = {
@@ -74,7 +77,7 @@ export default function ReportsView({
       description: newExpenseDesc,
       amount,
       date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
-      approvedBy: 'Admin Wisata 1',
+      approvedBy: destination.managerContact || 'Pengelola',
     };
     onUpdateExpenses([newExp, ...expenses]);
     setAddExpenseView(false);
@@ -86,7 +89,7 @@ export default function ReportsView({
 
   const handlePrint = () => {
     window.print();
-    onToast('Mencetak dokumen laporan keuangan...');
+    onToast('Mencetak dokumen laporan keuangan...', 'info');
   };
 
   // ── Halaman Catat Pengeluaran Baru ───────────────────────────────────────
@@ -249,7 +252,7 @@ export default function ReportsView({
           </div>
           <p className="mt-1 text-2xl font-black text-slate-900">{formatNumber(totalVisitors)} Orang</p>
           <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-700">
-            <TrendingUp className="h-3.5 w-3.5" /> +14.2% dari bulan lalu
+            <TrendingUp className="h-3.5 w-3.5" /> Dari {formatNumber(bookings.length)} transaksi
           </p>
         </div>
 
@@ -263,7 +266,7 @@ export default function ReportsView({
           </div>
           <p className="mt-1 text-2xl font-black text-slate-900">{formatRupiah(totalRevenue)}</p>
           <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-700">
-            <TrendingUp className="h-3.5 w-3.5" /> +18.5% dari target
+            <TrendingUp className="h-3.5 w-3.5" /> Seluruh periode
           </p>
         </div>
 
@@ -276,7 +279,7 @@ export default function ReportsView({
             </div>
           </div>
           <p className="mt-1 text-2xl font-black text-slate-900">{formatRupiah(totalExpenses)}</p>
-          <p className="mt-1 text-xs font-medium text-slate-700">4 Pos Biaya Terdaftar</p>
+          <p className="mt-1 text-xs font-medium text-slate-700">{expenses.length} pos biaya terdaftar</p>
         </div>
 
         {/* Card 4: Laba Bersih (Hijau pastel, selaras dengan Dashboard) */}
@@ -312,6 +315,9 @@ export default function ReportsView({
               </div>
             </div>
             <div className="divide-y divide-slate-100">
+              {categoryStats.length === 0 && (
+                <p className="px-6 py-12 text-center text-sm text-slate-400">Belum ada data kunjungan.</p>
+              )}
               {categoryStats.map((item) => (
                 <div key={item.id} className="flex flex-col gap-2 px-6 py-5 hover:bg-ocean-50/30">
                   <div className="flex items-center justify-between text-sm">
@@ -371,7 +377,7 @@ export default function ReportsView({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   <tr className="hover:bg-ocean-50/30">
-                    <td className="px-6 py-4 font-mono font-semibold text-ocean-600">INC-2026-11</td>
+                    <td className="px-6 py-4 font-mono font-semibold text-ocean-600">INC-TIKET</td>
                     <td className="px-6 py-4 font-medium text-slate-800">
                       Total Penjualan Tiket Masuk Destinasi (Semua Kategori)
                     </td>
@@ -440,6 +446,9 @@ export default function ReportsView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
+                  {revenueShares.length === 0 && (
+                    <tr><td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-400">Belum ada penerima bagi hasil.</td></tr>
+                  )}
                   {revenueShares.map((item) => (
                     <tr key={item.id} className="hover:bg-ocean-50/30">
                       <td className="px-6 py-4 font-bold text-slate-800">{item.entity}</td>
@@ -472,14 +481,14 @@ export default function ReportsView({
                     <td className="px-6 py-4 text-base">Total Penyaluran Bagi Hasil</td>
                     <td className="px-6 py-4">
                       <span className="rounded-full bg-ocean-100 px-2.5 py-1 text-xs font-black text-ocean-800">
-                        100%
+                        {totalShare}%
                       </span>
                     </td>
                     <td className="px-6 py-4 text-lg text-ocean-900">
-                      {formatRupiah(totalRevenue)}
+                      {formatRupiah(Math.round((totalRevenue * totalShare) / 100))}
                     </td>
                     <td colSpan={2} className="px-6 py-4 text-xs font-medium text-slate-500">
-                      Seluruh alokasi pendapatan terdistribusi
+                      {totalShare === 100 ? 'Seluruh alokasi pendapatan terdistribusi' : 'Alokasi belum diatur'}
                     </td>
                   </tr>
                 </tfoot>
@@ -510,6 +519,9 @@ export default function ReportsView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
+                  {expenses.length === 0 && (
+                    <tr><td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-400">Belum ada pengeluaran tercatat.</td></tr>
+                  )}
                   {expenses.map((exp) => (
                     <tr key={exp.id} className="hover:bg-ocean-50/30">
                       <td className="px-6 py-4 text-slate-500">{exp.date}</td>
@@ -568,7 +580,7 @@ export default function ReportsView({
                       <td className="px-6 py-4">
                         {b.items.map((it) => (
                           <span
-                            key={it.categoryId}
+                            key={it.ticketTypeId}
                             className="mr-1 inline-block rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
                           >
                             {it.name} x{it.quantity}
@@ -614,10 +626,10 @@ export default function ReportsView({
             {/* Official Letterhead */}
             <div className="border-b-2 border-slate-900 pb-5 text-center">
               <h2 className="text-xl font-black uppercase tracking-wider text-slate-900 sm:text-2xl">
-                Badan Manajer Destinasi Wisata Ploria
+                {destination.name || 'Destinasi Wisata'}
               </h2>
               <p className="text-xs font-semibold text-slate-600 sm:text-sm">
-                Jl. Bahari Nusantara No. 88, Karang Indah • Telp (021) 7890-4321 • Email: info@Ploria.id
+                {[destination.location, destination.contactPhone, destination.contactEmail].filter(Boolean).join(' • ')}
               </p>
               <p className="mt-2 text-xs font-bold uppercase tracking-widest text-ocean-700">
                 LAPORAN KEUANGAN DAN REALISASI PENDAPATAN BULANAN
@@ -627,7 +639,7 @@ export default function ReportsView({
             <div className="mt-6 flex flex-col justify-between gap-4 text-xs text-slate-600 sm:flex-row">
               <div>
                 <p>
-                  <strong className="text-slate-900">Periode:</strong> November 2026
+                  <strong className="text-slate-900">Periode:</strong> Seluruh transaksi s.d. {period}
                 </p>
                 <p>
                   <strong className="text-slate-900">Tanggal Cetak:</strong>{' '}
@@ -640,7 +652,7 @@ export default function ReportsView({
               </div>
               <div>
                 <p>
-                  <strong className="text-slate-900">Penanggung Jawab:</strong> Manajer Wisata 1
+                  <strong className="text-slate-900">Penanggung Jawab:</strong> {destination.managerContact || '-'}
                 </p>
                 <p>
                   <strong className="text-slate-900">Status Dokumen:</strong> RESMI & DISETUJUI
@@ -711,16 +723,14 @@ export default function ReportsView({
                 <p>Mengetahui,</p>
                 <p className="font-semibold text-slate-900">Admin MANAJER</p>
                 <div className="h-20" />
-                <p className="font-bold underline text-slate-900">Admin Wisata 1</p>
-                <p className="text-[11px] text-slate-500">NIP: 19850412 201001 1 002</p>
+                <p className="font-bold text-slate-900">(.................................)</p>
               </div>
 
               <div>
                 <p>Disetujui oleh,</p>
                 <p className="font-semibold text-slate-900">Manager Operasional Wisata</p>
                 <div className="h-20" />
-                <p className="font-bold underline text-slate-900">Manajer Wisata 1</p>
-                <p className="text-[11px] text-slate-500">NIP: 19800723 200502 1 001</p>
+                <p className="font-bold text-slate-900">(.................................)</p>
               </div>
             </div>
           </div>

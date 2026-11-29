@@ -34,7 +34,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const extractTicketCode = (rawText: string): string => {
     const text = rawText.trim();
     // Jika format URL: misal https://ploria.id/ticket/TK-20261108-001
-    const urlMatch = text.match(/TK-\d{8}-\d{3}/i);
+    const urlMatch = text.match(/TK-[A-Z0-9-]+/i);
     if (urlMatch) {
       return urlMatch[0].toUpperCase();
     }

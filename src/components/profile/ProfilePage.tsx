@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Camera, Eye, EyeOff, KeyRound, Lock, Save, Trash2, User } from 'lucide-react';
+import type { ToastFn } from '@/components/common/feedback';
 import ProfileAvatar from '@/components/common/ProfileAvatar';
 import {
   ACCEPTED_AVATAR_TYPES,
@@ -21,7 +22,7 @@ import type { UserRole } from '@/types/roles';
 
 type ProfilePageProps = {
   role: UserRole;
-  onToast: (message: string) => void;
+  onToast: ToastFn;
 };
 
 type ProfileTab = 'profil' | 'keamanan';
@@ -105,17 +106,17 @@ export default function ProfilePage({ role, onToast }: ProfilePageProps) {
     event.target.value = '';
     if (!file) return;
     if (!ACCEPTED_AVATAR_TYPES.includes(file.type)) {
-      onToast('Format foto harus PNG, JPG, WEBP, atau GIF.');
+      onToast('Format foto harus PNG, JPG, WEBP, atau GIF.', 'error');
       return;
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      onToast('Ukuran foto maksimal 2 MB.');
+      onToast('Ukuran foto maksimal 2 MB.', 'error');
       return;
     }
     try {
       setAvatar(await fileToDataUrl(file));
     } catch {
-      onToast('Foto tidak dapat dibaca. Coba file lain.');
+      onToast('Foto tidak dapat dibaca. Coba file lain.', 'error');
     }
   };
 
@@ -135,7 +136,7 @@ export default function ProfilePage({ role, onToast }: ProfilePageProps) {
     if (ok) {
       onToast('Profil berhasil diperbarui.');
     } else {
-      onToast('Gagal menyimpan profil. Penyimpanan browser penuh atau diblokir.');
+      onToast('Gagal menyimpan profil. Penyimpanan browser penuh atau diblokir.', 'error');
     }
   };
 
@@ -162,14 +163,14 @@ export default function ProfilePage({ role, onToast }: ProfilePageProps) {
       const passwordHash = await hashPassword(passwordForm.next);
       const ok = saveStoredProfile(role, { passwordHash });
       if (!ok) {
-        onToast('Gagal menyimpan password. Penyimpanan browser penuh atau diblokir.');
+        onToast('Gagal menyimpan password. Penyimpanan browser penuh atau diblokir.', 'error');
         return;
       }
       setPasswordForm(EMPTY_PASSWORD_FORM);
       setPasswordErrors({});
       onToast('Password berhasil diubah.');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Gagal mengubah password.');
+      onToast(err instanceof Error ? err.message : 'Gagal mengubah password.', 'error');
     } finally {
       setSavingPassword(false);
     }

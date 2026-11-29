@@ -1,46 +1,48 @@
+// Kategori bebas dibuat pengelola dan milik satu destinasi. Hanya untuk pengelompokan.
 export type TicketCategory = {
   id: string;
   name: string;
   description: string;
-  price: number;
 };
 
 export type TicketItem = {
   id: string;
-  // 1. Kategori Tiket
   categoryId: string;
-  // 2. Nama Jenis Tiket
   name: string;
-  // 3. Harga Default
   price: number;
-  // 4. Harga Diskon
-  discountPrice?: number;
-  // 5. Masa Berlaku Tiket
-  validityPeriod?: string;
-  // 6. Informasi Pengembalian Dana
-  refundInfo?: string;
-  isRefundable?: boolean;
-  // 7. Fasilitas (Yang termasuk dan tidak)
+  discount: number; // Diskon (%)
+  peoplePerTicket: number; // 1 tiket = 1 QR untuk sejumlah orang ini
   facilities: string;
   includedFacilities?: string[];
   excludedFacilities?: string[];
-  // 8. Syarat dan Ketentuan
   terms: string;
-  // 9. Diskon (opsional)
-  discount: number; // Diskon (%)
-  potonganHarga?: number; // Potongan harga (nominal Rp)
-  // 10. Cara Tukar tiket
   howToRedeem?: string;
-  isVisible: boolean; // Visibilitas Tiket (Tampil/Sembunyi)
+  refundInfo?: string; // Teks info saja; bisa/tidaknya batal diatur per destinasi
+  sellCounter: boolean;
+  sellOnline: boolean;
   createdAt: string;
 };
 
 export type BookingItem = {
-  categoryId: string;
+  ticketTypeId: string;
   name: string;
-  unitPrice: number;
+  unitPrice: number; // Harga setelah diskon tiket
   quantity: number;
+  peoplePerTicket?: number;
 };
+
+// Satu tiket terjual = satu QR.
+export type TicketEntry = {
+  code: string;
+  ticketTypeId: string;
+  ticketName: string;
+  peopleCount: number;
+  validFrom: string; // YYYY-MM-DD
+  validUntil: string; // YYYY-MM-DD, berlaku sampai akhir hari
+  checkedInAt: string | null;
+};
+
+export type SalesChannel = 'loket' | 'online';
 
 export type BookingStatus = 'booked' | 'validated';
 
@@ -59,8 +61,8 @@ export type Booking = {
   phone: string;
   // 16. Tanggal Kunjungan
   visitDate: string;
-  durationDays?: number;
-  visitEndDate?: string;
+  channel?: SalesChannel;
+  entries?: TicketEntry[];
   items: BookingItem[];
   subtotal?: number;
   discountAmount?: number;
@@ -79,14 +81,10 @@ export type Booking = {
   cashierName?: string;
 };
 
-export type mendatang = Booking;
-
 export type BookingDraft = {
   visitorName: string;
   phone: string;
   visitDate: string;
-  durationDays?: number;
-  visitEndDate?: string;
   quantities: Record<string, number>;
   bookingType: BookingType;
   paymentMethod: PaymentMethod;
@@ -100,8 +98,8 @@ export type DraftErrors = Partial<
 >;
 
 export type ValidationResult =
-  | { kind: 'valid'; mendatang: mendatang }
-  | { kind: 'already_validated'; mendatang: mendatang }
+  | { kind: 'valid'; booking: Booking; entry: TicketEntry }
+  | { kind: 'already_validated'; booking: Booking; entry: TicketEntry }
   | { kind: 'not_found' };
 
 export type CloseOrderRecap = {

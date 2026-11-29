@@ -19,11 +19,11 @@ import {
   Wallet,
 } from 'lucide-react';
 import { formatNumber, formatRupiah, generateCloseOrderRecap } from '@/lib/bookings';
-import type { mendatang, CloseOrderRecap } from '@/types/ticket';
+import type { Booking, CloseOrderRecap } from '@/types/ticket';
 import CloseOrderRecapModal from './CloseOrderRecapModal';
 
 type CloseOrderHistoryViewProps = {
-  bookings?: mendatang[];
+  bookings?: Booking[];
   recaps: CloseOrderRecap[];
   isSessionOpen: boolean;
   onOpenCloseOrderConfirm: () => void;

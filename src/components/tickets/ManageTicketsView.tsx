@@ -1,34 +1,62 @@
 import { useState } from 'react';
 import {
-  Ban,
-  CheckCircle2,
-  Clock,
   Edit2,
-  Eye,
-  EyeOff,
   Filter,
   Plus,
   Receipt,
-  RotateCcw,
-  Sparkles,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
+import Alert from '@/components/common/Alert';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import type { ToastFn } from '@/components/common/feedback';
 import SlantedTicket from '@/components/common/SlantedTicket';
-import { formatRupiah } from '@/lib/bookings';
+import { formatRupiah, ticketPrice } from '@/lib/bookings';
 import type { TicketCategory, TicketItem } from '@/types/ticket';
 
 type ManageTicketsViewProps = {
   tickets: TicketItem[];
   categories: TicketCategory[];
   onUpdateTickets: (tickets: TicketItem[]) => void;
-  onToast: (message: string) => void;
+  onGoToCategories: () => void;
+  onToast: ToastFn;
 };
+
+type SaleFlag = 'sellCounter' | 'sellOnline';
+
+const saleFlags: { key: SaleFlag; label: string; hint: string }[] = [
+  { key: 'sellCounter', label: 'Jual di loket', hint: 'Muncul di form pemesanan web' },
+  // BACKEND: tampil di aplikasi hanya jika penjualan online destinasi sudah diverifikasi.
+  { key: 'sellOnline', label: 'Jual online', hint: 'Tampil di aplikasi setelah penjualan online aktif' },
+];
+
+function Switch({ checked, label, onToggle }: { checked: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onToggle}
+      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+        checked ? 'bg-emerald-500' : 'bg-slate-300'
+      }`}
+    >
+      <span
+        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md transition ${
+          checked ? 'translate-x-4' : 'translate-x-0'
+        }`}
+      />
+    </button>
+  );
+}
 
 export default function ManageTicketsView({
   tickets,
   categories,
   onUpdateTickets,
+  onGoToCategories,
   onToast,
 }: ManageTicketsViewProps) {
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -52,9 +80,12 @@ export default function ManageTicketsView({
   const [excludedFacilities, setExcludedFacilities] = useState<string>('');
   const [terms, setTerms] = useState<string>('');
   const [discount, setDiscount] = useState<string>('0');
-  const [isVisible, setIsVisible] = useState<boolean>(true);
-  const [validityPeriod, setValidityPeriod] = useState<string>('1 Hari (Hari Kunjungan)');
-  const [isRefundable, setIsRefundable] = useState<boolean>(true);
+  const [flags, setFlags] = useState<Record<SaleFlag, boolean>>({
+    sellCounter: true,
+    sellOnline: true,
+  });
+  const [peoplePerTicket, setPeoplePerTicket] = useState<string>('1');
+  const [refundInfo, setRefundInfo] = useState<string>('');
   const [howToRedeem, setHowToRedeem] = useState<string>('');
 
   const openAddModal = () => {
@@ -66,9 +97,9 @@ export default function ManageTicketsView({
     setExcludedFacilities('');
     setTerms('');
     setDiscount('0');
-    setIsVisible(true);
-    setValidityPeriod('1 Hari (Hari Kunjungan)');
-    setIsRefundable(true);
+    setFlags({ sellCounter: true, sellOnline: true });
+    setPeoplePerTicket('1');
+    setRefundInfo('');
     setHowToRedeem('Tunjukkan e-tiket / QR code pada petugas loket atau gate scanner masuk.');
     setModalOpen(true);
   };
@@ -82,32 +113,35 @@ export default function ManageTicketsView({
     setExcludedFacilities((t.excludedFacilities || []).join(', '));
     setTerms(t.terms);
     setDiscount(t.discount.toString());
-    setIsVisible(t.isVisible);
-    setValidityPeriod(t.validityPeriod || '1 Hari (Hari Kunjungan)');
-    setIsRefundable(t.isRefundable ?? true);
+    setFlags({ sellCounter: t.sellCounter, sellOnline: t.sellOnline });
+    setPeoplePerTicket(String(t.peoplePerTicket));
+    setRefundInfo(t.refundInfo || '');
     setHowToRedeem(t.howToRedeem || 'Tunjukkan e-tiket / QR code pada petugas loket atau gate scanner masuk.');
     setModalOpen(true);
   };
 
-  // 1. Atur Visibilitas Tiket (Toggle switch / Dropdown status tampil/sembunyi)
-  const handleToggleVisibility = (id: string) => {
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
+
+  // 1. Kanal penjualan: loket dan online
+  const handleToggleFlag = (id: string, key: SaleFlag) => {
     const target = tickets.find((t) => t.id === id);
     if (!target) return;
-    const nextState = !target.isVisible;
-    const updated = tickets.map((t) => (t.id === id ? { ...t, isVisible: nextState } : t));
-    onUpdateTickets(updated);
-    onToast(
-      `Visibilitas tiket "${target.name}" diubah ke: ${nextState ? 'TAMPIL (Aktif)' : 'SEMBUNYI (Nonaktif)'}`
-    );
+    const nextState = !target[key];
+    onUpdateTickets(tickets.map((t) => (t.id === id ? { ...t, [key]: nextState } : t)));
+    const channel = key === 'sellCounter' ? 'di loket' : 'online';
+    onToast(`Tiket "${target.name}" ${nextState ? 'sekarang dijual' : 'tidak lagi dijual'} ${channel}.`, nextState ? 'success' : 'error');
   };
 
   // 2. Hapus Tiket
   const handleDeleteTicket = (id: string, ticketName: string) => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus tiket "${ticketName}"?`)) {
-      const updated = tickets.filter((t) => t.id !== id);
-      onUpdateTickets(updated);
-      onToast(`Tiket "${ticketName}" berhasil dihapus.`);
-    }
+    setPendingDelete({ id, name: ticketName });
+  };
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    onUpdateTickets(tickets.filter((t) => t.id !== pendingDelete.id));
+    onToast(`Tiket "${pendingDelete.name}" berhasil dihapus.`);
+    setPendingDelete(null);
   };
 
   // 3. Form Submit (Membuat Jenis Tiket / Edit Tiket)
@@ -115,68 +149,57 @@ export default function ManageTicketsView({
     e.preventDefault();
     const numPrice = parseInt(price, 10);
     const numDiscount = parseInt(discount || '0', 10);
-    const calculatedDiscountPrice = numDiscount > 0 ? Math.round(numPrice * (1 - numDiscount / 100)) : undefined;
-    const finalRefundInfo = isRefundable ? 'Bisa refund (maksimal H-1 kunjungan)' : 'Non-refundable (tidak dapat diuangkan)';
+    const numPeople = Number(peoplePerTicket);
     const splitExcluded = excludedFacilities
       ? excludedFacilities.split(',').map((s) => s.trim()).filter(Boolean)
       : [];
 
+    if (!categories.some((c) => c.id === categoryId)) {
+      onToast('Pilih kategori tiket terlebih dahulu!', 'error');
+      return;
+    }
+    if (!Number.isInteger(numPeople) || numPeople < 1) {
+      onToast('Jumlah orang per tiket minimal 1!', 'error');
+      return;
+    }
     if (!name.trim()) {
-      onToast('Nama jenis tiket wajib diisi!');
+      onToast('Nama jenis tiket wajib diisi!', 'error');
       return;
     }
     if (isNaN(numPrice) || numPrice < 0) {
-      onToast('Harga tiket tidak valid!');
+      onToast('Harga tiket tidak valid!', 'error');
       return;
     }
     if (isNaN(numDiscount) || numDiscount < 0 || numDiscount > 100) {
-      onToast('Diskon tiket harus berupa angka antara 0% hingga 100%!');
+      onToast('Diskon tiket harus berupa angka antara 0% hingga 100%!', 'error');
       return;
     }
 
+    const values = {
+      categoryId,
+      name: name.trim(),
+      price: numPrice,
+      discount: numDiscount,
+      peoplePerTicket: numPeople,
+      facilities: facilities.trim(),
+      excludedFacilities: splitExcluded,
+      terms: terms.trim(),
+      howToRedeem: howToRedeem.trim(),
+      refundInfo: refundInfo.trim(),
+      ...flags,
+    };
+
     if (editingTicket) {
-      const updated = tickets.map((t) =>
-        t.id === editingTicket.id
-          ? {
-              ...t,
-              categoryId,
-              name: name.trim(),
-              price: numPrice,
-              discountPrice: calculatedDiscountPrice,
-              facilities: facilities.trim(),
-              excludedFacilities: splitExcluded,
-              terms: terms.trim(),
-              discount: numDiscount,
-              howToRedeem: howToRedeem.trim(),
-              refundInfo: finalRefundInfo,
-              isVisible,
-              validityPeriod: validityPeriod.trim() || '1 Hari (Hari Kunjungan)',
-              isRefundable,
-            }
-          : t
-      );
-      onUpdateTickets(updated);
-      onToast(`Tiket "${name.trim()}" berhasil diperbarui.`);
+      onUpdateTickets(tickets.map((t) => (t.id === editingTicket.id ? { ...t, ...values } : t)));
+      onToast(`Tiket "${values.name}" berhasil diperbarui.`);
     } else {
       const newTicket: TicketItem = {
+        ...values,
         id: `tkt-${Date.now()}`,
-        categoryId,
-        name: name.trim(),
-        price: numPrice,
-        discountPrice: calculatedDiscountPrice,
-        facilities: facilities.trim(),
-        excludedFacilities: splitExcluded,
-        terms: terms.trim(),
-        discount: numDiscount,
-        howToRedeem: howToRedeem.trim(),
-        refundInfo: finalRefundInfo,
-        isVisible,
-        validityPeriod: validityPeriod.trim() || '1 Hari (Hari Kunjungan)',
-        isRefundable,
         createdAt: new Date().toISOString().split('T')[0],
       };
       onUpdateTickets([newTicket, ...tickets]);
-      onToast(`Jenis tiket baru "${name.trim()}" berhasil dibuat.`);
+      onToast(`Jenis tiket baru "${values.name}" berhasil dibuat.`);
     }
 
     setModalOpen(false);
@@ -228,13 +251,31 @@ export default function ManageTicketsView({
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#286EF2] px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700 shrink-0"
+            disabled={categories.length === 0}
+            className="disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-1.5 rounded-xl bg-[#286EF2] px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700 shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Buat Jenis Tiket Baru</span>
           </button>
         </div>
       </div>
+
+      {categories.length === 0 && (
+        <Alert
+          tone="warning"
+          action={
+          <button
+            type="button"
+            onClick={onGoToCategories}
+            className="w-fit rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700"
+          >
+            Buka Kategori Tiket
+          </button>
+          }
+        >
+          Buat kategori tiket dulu sebelum membuat jenis tiket.
+        </Alert>
+      )}
 
       {/* 1. DAFTAR TIKET (Table View) */}
       <div className="flex min-h-[540px] flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
@@ -260,10 +301,10 @@ export default function ManageTicketsView({
                   <th className="w-12 px-3 py-4 text-center">No</th>
                   <th className="w-56 px-5 py-4">Jenis Tiket &amp; Kategori</th>
                   <th className="w-40 px-5 py-4">Harga &amp; Diskon</th>
-                  <th className="w-48 px-5 py-4">Masa Berlaku &amp; Refund</th>
+                  <th className="w-48 px-5 py-4">Isi per Tiket</th>
                   <th className="w-64 px-5 py-4">Fasilitas</th>
                   <th className="w-64 px-5 py-4">Syarat &amp; Ketentuan</th>
-                  <th className="w-24 px-3 py-4 text-center">Visibilitas</th>
+                  <th className="w-40 px-3 py-4">Status Jual</th>
                   <th className="w-36 px-4 py-4 text-center">Aksi</th>
                 </tr>
               </thead>
@@ -277,15 +318,14 @@ export default function ManageTicketsView({
                 ) : (
                   filteredTickets.map((t, idx) => {
                     const discount = t.discount || 0;
-                    const finalPrice = Math.max(0, Math.round(t.price * (1 - discount / 100)));
+                    const finalPrice = ticketPrice(t);
                     const hasDiscount = discount > 0;
-                    const isTicketRefundable = t.isRefundable ?? true;
 
                     return (
                       <tr
                         key={t.id}
                         className={`transition-colors hover:bg-ocean-50/30 ${
-                          !t.isVisible ? 'bg-slate-50/60 opacity-75' : ''
+                          !t.sellCounter && !t.sellOnline ? 'bg-slate-50/60 opacity-75' : ''
                         }`}
                       >
                         <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400">{idx + 1}</td>
@@ -320,24 +360,9 @@ export default function ManageTicketsView({
                         </td>
                         <td className="w-48 px-5 py-4">
                           <div className="flex flex-col gap-1.5">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                              <Clock className="h-3.5 w-3.5 text-[#286EF2] shrink-0" />
-                              <span className="truncate" title={t.validityPeriod || '1 Hari (Hari Kunjungan)'}>
-                                {t.validityPeriod || '1 Hari (Hari Kunjungan)'}
-                              </span>
-                            </div>
-                            <div>
-                              {isTicketRefundable ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
-                                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                                  Bisa Refund
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200/70">
-                                  <Ban className="h-3 w-3 text-rose-500" />
-                                  Non-Refundable
-                                </span>
-                              )}
+                            <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                              <Users className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                              <span>{t.peoplePerTicket} orang / tiket</span>
                             </div>
                           </div>
                         </td>
@@ -365,32 +390,20 @@ export default function ManageTicketsView({
                             </p>
                           )}
                         </td>
-                        <td className="w-24 px-3 py-4 text-center">
-                          {/* Atur Visibilitas Tiket: Toggle Switch */}
-                          <div className="flex flex-col items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleVisibility(t.id)}
-                              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                t.isVisible ? 'bg-emerald-500' : 'bg-slate-300'
-                              }`}
-                              role="switch"
-                              aria-checked={t.isVisible}
-                              title={t.isVisible ? 'Klik untuk sembunyikan tiket' : 'Klik untuk tampilkan tiket'}
-                            >
-                              <span
-                                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                                  t.isVisible ? 'translate-x-5' : 'translate-x-0'
-                                }`}
-                              />
-                            </button>
-                            <span
-                              className={`text-[10px] font-bold ${
-                                t.isVisible ? 'text-emerald-700' : 'text-slate-400'
-                              }`}
-                            >
-                              {t.isVisible ? 'Tampil' : 'Sembunyi'}
-                            </span>
+                        <td className="w-40 px-3 py-4">
+                          <div className="flex flex-col gap-1.5">
+                            {saleFlags.map((flag) => (
+                              <div key={flag.key} className="flex items-center justify-between gap-2">
+                                <span className="whitespace-nowrap text-[11px] font-semibold text-slate-600">
+                                  {flag.label}
+                                </span>
+                                <Switch
+                                  checked={t[flag.key]}
+                                  label={`${flag.label} ${t.name}`}
+                                  onToggle={() => handleToggleFlag(t.id, flag.key)}
+                                />
+                              </div>
+                            ))}
                           </div>
                         </td>
                         <td className="w-36 px-4 py-4 text-center">
@@ -593,80 +606,37 @@ export default function ManageTicketsView({
                 );
               })()}
 
-              {/* Row: Masa Berlaku Tiket & Kebijakan Refund */}
+              {/* Row: Jumlah Orang per Tiket */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Masa Berlaku Tiket <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative mt-1.5">
-                    <Clock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <input
-                      type="text"
-                      required
-                      value={validityPeriod}
-                      onChange={(e) => setValidityPeriod(e.target.value)}
-                      placeholder="Contoh: 1 Hari (Hari Kunjungan)"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-[#286EF2] focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-50"
-                    />
-                  </div>
-                  {/* Preset Quick Chips */}
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {['1 Hari (Hari Kunjungan)', '2 Hari', '3 Hari', '7 Hari'].map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setValidityPeriod(preset)}
-                        className={`rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
-                          validityPeriod === preset
-                            ? 'bg-[#286EF2] text-white shadow-2xs'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Kebijakan Refund <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsRefundable(true)}
-                      className={`flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-bold transition ${
-                        isRefundable
-                          ? 'border-emerald-500 bg-emerald-50/80 text-emerald-800 shadow-2xs ring-2 ring-emerald-200'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <RotateCcw className={`h-3.5 w-3.5 ${isRefundable ? 'text-emerald-600' : 'text-slate-400'}`} />
-                      <span>Bisa Refund</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsRefundable(false)}
-                      className={`flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-bold transition ${
-                        !isRefundable
-                          ? 'border-rose-500 bg-rose-50/80 text-rose-800 shadow-2xs ring-2 ring-rose-200'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Ban className={`h-3.5 w-3.5 ${!isRefundable ? 'text-rose-600' : 'text-slate-400'}`} />
-                      <span>Non-Refundable</span>
-                    </button>
-                  </div>
-                  <p className="mt-1.5 text-[11px] text-slate-500">
-                    {isRefundable
-                      ? '*Pengunjung dapat mengajukan pembatalan & pengembalian dana.'
-                      : '*Tiket hangus jika batal kunjungan / tidak dapat diuangkan.'}
-                  </p>
-                </div>
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Jumlah Orang per Tiket <span className="text-rose-500">*</span>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={peoplePerTicket}
+                    onChange={(e) => setPeoplePerTicket(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-normal text-slate-800 focus:border-[#286EF2] focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-50"
+                  />
+                  <span className="mt-1 block text-[11px] font-normal normal-case tracking-normal text-slate-500">
+                    1 tiket = 1 QR. Isi lebih dari 1 untuk paket atau kelompok.
+                  </span>
+                </label>
               </div>
+
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Info Pengembalian Dana <span className="font-normal text-slate-400">(Opsional)</span>
+                <textarea
+                  rows={2}
+                  value={refundInfo}
+                  onChange={(e) => setRefundInfo(e.target.value)}
+                  placeholder="Contoh: Dana kembali ke metode pembayaran awal."
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-normal normal-case tracking-normal text-slate-800 focus:border-ocean-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ocean-50"
+                />
+                <span className="mt-1 block text-[11px] font-normal normal-case tracking-normal text-slate-500">
+                  Masa berlaku dan bisa tidaknya dibatalkan diatur di menu Penjualan Online.
+                </span>
+              </label>
 
               {/* Row 3: Informasi Fasilitas yang Didapatkan (Termasuk) */}
               <div>
@@ -727,32 +697,21 @@ export default function ManageTicketsView({
                 />
               </div>
 
-              {/* Row 5: Status Visibilitas */}
-              <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
-                <div>
-                  <p className="text-xs font-bold text-slate-800">Status Visibilitas Tiket</p>
-                  <p className="text-[11px] text-slate-500">
-                    Apakah tiket ini langsung ditampilkan pada loket pemesanan?
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsVisible((v) => !v)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      isVisible ? 'bg-emerald-500' : 'bg-slate-300'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                        isVisible ? 'translate-x-5' : 'translate-x-0'
-                      }`}
+              {/* Row 5: Saklar Penjualan */}
+              <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                {saleFlags.map((flag) => (
+                  <div key={flag.key} className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">{flag.label}</p>
+                      <p className="text-[11px] text-slate-500">{flag.hint}</p>
+                    </div>
+                    <Switch
+                      checked={flags[flag.key]}
+                      label={flag.label}
+                      onToggle={() => setFlags((current) => ({ ...current, [flag.key]: !current[flag.key] }))}
                     />
-                  </button>
-                  <span className="text-xs font-bold text-slate-700">
-                    {isVisible ? 'Tampil' : 'Sembunyi'}
-                  </span>
-                </div>
+                  </div>
+                ))}
               </div>
 
               {/* Action Buttons */}
@@ -775,7 +734,15 @@ export default function ManageTicketsView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Hapus Jenis Tiket"
+        message={`Yakin ingin menghapus tiket "${pendingDelete?.name}"?`}
+        confirmLabel="Ya, Hapus"
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }
-

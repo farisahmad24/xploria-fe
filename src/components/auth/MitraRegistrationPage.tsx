@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, FileText, Trash2, Upload } from 'lucide-react';
+import Alert from '@/components/common/Alert';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import {
   DOCUMENT_FILE_TYPES,
@@ -178,12 +179,11 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
         </p>
 
         {previous && (
-          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-slate-700">
-            <p className="font-bold text-amber-900">Pengajuan ulang. Data sebelumnya sudah terisi.</p>
+          <Alert tone="warning" title="Pengajuan ulang. Data sebelumnya sudah terisi." className="mt-4">
             {review?.rejectionReason && <p className="mt-1">Alasan penolakan: {review.rejectionReason}</p>}
             {review?.rejectionNote && <p className="mt-1">Catatan: {review.rejectionNote}</p>}
             <p className="mt-1">Password, dokumen, dan foto perlu diisi lagi.</p>
-          </div>
+          </Alert>
         )}
 
         <ol className="mt-6 grid grid-cols-3 gap-2">
@@ -430,9 +430,9 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
           )}
 
           {formError && (
-            <p role="alert" className="mt-5 rounded-xl bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700">
+            <Alert tone="error" className="mt-5">
               {formError}
-            </p>
+            </Alert>
           )}
 
           <div className="mt-6 flex items-center justify-between gap-3">

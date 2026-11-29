@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
+import Alert from '@/components/common/Alert';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import { findRegistrationByEmail, getReview } from '@/lib/mitraRegistration';
 import {
@@ -86,7 +87,7 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus }: LoginPa
               <div className="flex items-center gap-2.5">
                 <img
                   src={logoHorizontal}
-                  alt="Ploria Logo"
+                  alt="Xploria Logo"
                   className="h-9 w-auto max-w-[180px] object-contain select-none drop-shadow-xs"
                 />
               </div>
@@ -170,14 +171,12 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus }: LoginPa
                 </button>
               </div>
               {showForgotHelp && (
-                <p className="rounded-2xl bg-blue-50 px-4 py-2.5 text-xs text-slate-600">
+                <Alert tone="info">
                   Hubungi pengelola wisata Anda atau admin Xploria untuk mengatur ulang kata sandi.
-                </p>
+                </Alert>
               )}
               {error && (
-                <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700">
-                  {error}
-                </p>
+                <Alert tone="error">{error}</Alert>
               )}
 
               <button

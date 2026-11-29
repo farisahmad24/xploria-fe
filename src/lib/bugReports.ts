@@ -1,4 +1,5 @@
 // src/lib/bugReports.ts – wrapper around the API module with graceful fallback.
+import { demoDay, demoIso } from '@/data/demoClock';
 import { useState, useEffect } from 'react';
 import { hasStored, readStored, writeStored } from '@/lib/localStore';
 import {
@@ -16,7 +17,7 @@ import type {
   ReporterRole,
 } from '@/types/bugReport';
 
-export const BUG_REPORTS_KEY = 'ePloria_bug_reports';
+export const BUG_REPORTS_KEY = 'ePloria_bug_reports_v2';
 
 export const BUG_CATEGORIES: BugCategory[] = [
   'Tampilan / UI',
@@ -52,20 +53,36 @@ export const REPORTER_ROLE_BADGE: Record<ReporterRole, string> = {
 
 export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
 
-const SAMPLE_REPORTS: BugReport[] = [
-  {
-    id: 'BUG-20261124-101',
-    title: 'Tombol cetak tidak merespons',
-    category: 'Perhitungan / Transaksi',
-    priority: 'high',
-    description: 'Setelah transaksi berhasil, struk tidak tercetak otomatis.',
+// Contoh untuk tiap status.
+const sample = (
+  daysAgo: number,
+  status: BugReport['status'],
+  role: BugReport['reporter']['role'],
+  title: string,
+  category: BugReport['category'],
+  priority: BugReport['priority']
+): BugReport => {
+  const at = demoDay(-daysAgo).toISOString();
+  const username = role === 'kasir' ? 'kasir.wisata1' : role === 'admin' ? 'admin.wisata1' : 'wisata1';
+  return {
+    id: `BUG-${demoIso(-daysAgo).replace(/-/g, '')}-101`,
+    title,
+    category,
+    priority,
+    description: `${title}. Terjadi saat dipakai sehari-hari di loket dan dasbor.`,
     screenshotDataUrl: null,
-    status: 'pending',
-    reporter: { role: 'kasir', name: 'Kasir Wisata 1', username: 'kasir.wisata1' },
-    createdAt: '2026-11-24T09:14:00+07:00',
-    updatedAt: '2026-11-24T09:14:00+07:00',
+    status,
+    reporter: { role, name: role === 'kasir' ? 'Kasir Wisata 1' : role === 'admin' ? 'Admin Wisata 1' : 'Manajer Wisata 1', username },
+    createdAt: at,
+    updatedAt: at,
     response: null,
-  },
+  };
+};
+
+const SAMPLE_REPORTS: BugReport[] = [
+  sample(0, 'pending', 'kasir', 'Tombol cetak tidak merespons', 'Perhitungan / Transaksi', 'high'),
+  sample(2, 'in_progress', 'admin', 'Grafik laporan lambat dimuat', 'Tampilan / UI', 'medium'),
+  sample(6, 'done', 'Manajer', 'Tidak bisa masuk setelah ganti password', 'Akses & Login', 'low'),
 ];
 
 if (!hasStored(BUG_REPORTS_KEY)) {

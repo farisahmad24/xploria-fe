@@ -6,13 +6,14 @@ import {
   Send,
   Star,
 } from 'lucide-react';
+import type { ToastFn } from '@/components/common/feedback';
 import type { VisitorReview } from '@/types/roles';
 
 type ReviewsViewProps = {
   reviews: VisitorReview[];
   onReplyReview: (reviewId: string, replyMessage: string, authorName: string, authorRole: string) => void;
   currentUser: { name: string; role: string };
-  onToast: (message: string) => void;
+  onToast: ToastFn;
   filterOnlyUnreplied?: boolean;
 };
 
@@ -122,7 +123,7 @@ export default function ReviewsView({
 
             <div className="flex items-center gap-2">
               <span className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 border border-amber-200/60">
-                ★ Rata-rata 4.2 / 5.0
+                ★ Rata-rata {reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : '-'} / 5.0
               </span>
             </div>
           </div>

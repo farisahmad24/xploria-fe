@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
 import {
   addAuditLogEntry,
   addSimulatedMitra,
@@ -14,10 +13,12 @@ import { MitraValidationView } from './MitraValidationView';
 import { AuditLogView } from './AuditLogView';
 import { MitraInspectionPage } from './MitraInspectionPage';
 import { NewMitraModal } from './NewMitraModal';
+import Toast, { useToast } from '@/components/common/Toast';
 import BugReportsAdminView from '@/components/bug-report/BugReportsAdminView';
 import ProfilePage from '@/components/profile/ProfilePage';
 import { useBugReports } from '@/lib/bugReports';
 import { useSessionProfile } from '@/lib/profile';
+import OnlineActivationsView from '@/components/super-admin/OnlineActivationsView';
 
 interface SuperAdminPortalProps {
   onLogout: () => void;
@@ -30,12 +31,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedMitra = mitraList.find((m) => m.id === selectedId) ?? null;
   const [isNewMitraModalOpen, setIsNewMitraModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3200);
-  };
+  const { toast, showToast } = useToast();
 
   // Pindah menu selalu menutup halaman pemeriksaan
   const selectTab = (tab: SuperAdminTab) => {
@@ -106,7 +102,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
       reviewedBy: currentAdmin.name,
     });
     if (!saved) {
-      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.');
+      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.', 'error');
       return;
     }
     addAuditLog(actionType, target, target.status, review.status, reason, details);
@@ -160,7 +156,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   // Aksi 5: Simulasi Pendaftaran Mitra Baru
   const handleAddMitra = (newMitra: MitraAccount) => {
     if (!addSimulatedMitra(newMitra)) {
-      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.');
+      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.', 'error');
       return;
     }
     addAuditLog(
@@ -207,6 +203,9 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
         </>
       )}
 
+      {/* Verifikasi rekening penjualan online */}
+      {activeTab === 'aktivasi-online' && <OnlineActivationsView onToast={showToast} />}
+
       {/* Tampilan 2: Audit Log Sistem */}
       {activeTab === 'audit-log' && <AuditLogView auditLogs={auditLogs} />}
 
@@ -224,15 +223,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
       />
 
       {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-6 left-1/2 z-[80] flex -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-slate-900/95 px-5 py-3 text-sm font-medium text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-md transition-all duration-300 animate-fadeIn"
-        >
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      <Toast toast={toast} />
     </SuperAdminLayout>
   );
 };

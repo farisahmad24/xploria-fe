@@ -3,6 +3,7 @@ import {
   Bug,
   FileCheck2,
   History,
+  Landmark,
   LogOut,
   User,
   X,
@@ -45,6 +46,11 @@ export const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
       label: 'Validasi Mitra Wisata',
       Icon: FileCheck2,
       badge: pendingCount > 0 ? pendingCount : undefined,
+    },
+    {
+      id: 'aktivasi-online',
+      label: 'Aktivasi Online',
+      Icon: Landmark,
     },
     {
       id: 'laporan-bug',

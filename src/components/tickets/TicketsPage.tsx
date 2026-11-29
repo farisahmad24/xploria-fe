@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ToastFn } from '@/components/common/feedback';
 import BookingForm from '@/components/tickets/BookingForm';
 import CloseOrderConfirmModal from '@/components/tickets/CloseOrderConfirmModal';
 import CloseOrderHistoryView from '@/components/tickets/CloseOrderHistoryView';
@@ -7,11 +8,12 @@ import ManageTicketsView from '@/components/tickets/ManageTicketsView';
 import TicketCategoriesView from '@/components/tickets/TicketCategoriesView';
 import TicketHistory from '@/components/tickets/TicketHistory';
 import ValidateTicket from '@/components/tickets/ValidateTicket';
-import { initialCloseOrderRecaps } from '@/data/seedCloseOrders';
-import { generateCloseOrderRecap } from '@/lib/bookings';
+import { recapStore } from '@/lib/accountData';
+import { bookingsPaidOn } from '@/lib/stats';
+import { generateCloseOrderRecap, toIsoDate } from '@/lib/bookings';
 import type { UserRole } from '@/types/roles';
 import type {
-  mendatang,
+  Booking,
   BookingDraft,
   CloseOrderRecap,
   TicketCategory,
@@ -28,14 +30,14 @@ export type TicketTab =
   | 'rekap-close-order';
 
 type TicketsPageProps = {
-  bookings: mendatang[];
+  bookings: Booking[];
   tickets: TicketItem[];
   categories: TicketCategory[];
-  onCreate: (draft: BookingDraft) => mendatang;
+  onCreate: (draft: BookingDraft) => Booking;
   onValidate: (code: string) => ValidationResult;
   onUpdateTickets: (tickets: TicketItem[]) => void;
   onUpdateCategories: (categories: TicketCategory[]) => void;
-  onToast: (message: string) => void;
+  onToast: ToastFn;
   initialTab?: TicketTab;
   cashierName?: string;
   currentRole?: UserRole | null;
@@ -69,7 +71,9 @@ export default function TicketsPage({
   // Close Order & Kasir Session State
   const [isSessionOpen, setIsSessionOpen] = useState(true);
   const [sessionStartTime, setSessionStartTime] = useState('07:30 WIB');
-  const [recaps, setRecaps] = useState<CloseOrderRecap[]>(initialCloseOrderRecaps);
+  const recaps = recapStore.use();
+  // Penjualan loket hari ini; pembelian aplikasi tidak masuk kas.
+  const sessionBookings = bookingsPaidOn(bookings, toIsoDate(new Date())).filter((b) => b.channel !== 'online');
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [activeRecapModal, setActiveRecapModal] = useState<CloseOrderRecap | null>(null);
 
@@ -84,8 +88,8 @@ export default function TicketsPage({
   // 2. Generate rekapan otomatis
   // 3. Tampilkan modal rekapan
   const handleExecuteCloseOrder = () => {
-    const recap = generateCloseOrderRecap(bookings, cashierName, sessionStartTime, new Date());
-    setRecaps((prev) => [recap, ...prev]);
+    const recap = generateCloseOrderRecap(sessionBookings, cashierName, sessionStartTime, new Date());
+    recapStore.save([recap, ...recapStore.read()]);
     setIsSessionOpen(false);
     setConfirmModalOpen(false);
     setActiveRecapModal(recap);
@@ -133,6 +137,7 @@ export default function TicketsPage({
           tickets={tickets}
           categories={categories}
           onUpdateTickets={onUpdateTickets}
+          onGoToCategories={() => setTab('kategori')}
           onToast={onToast}
         />
       )}
@@ -140,6 +145,7 @@ export default function TicketsPage({
       {tab === 'kategori' && !isKasir && (
         <TicketCategoriesView
           categories={categories}
+          tickets={tickets}
           onUpdateCategories={onUpdateCategories}
           onToast={onToast}
         />
@@ -147,6 +153,8 @@ export default function TicketsPage({
 
       {tab === 'pesan' && (
         <BookingForm
+          tickets={tickets}
+          categories={categories}
           onCreate={onCreate}
           isSessionOpen={isSessionOpen}
           onCloseOrder={() => setConfirmModalOpen(true)}
@@ -165,7 +173,7 @@ export default function TicketsPage({
 
       {tab === 'rekap-close-order' && (
         <CloseOrderHistoryView
-          bookings={bookings}
+          bookings={sessionBookings}
           recaps={recaps}
           isSessionOpen={isSessionOpen}
           onOpenCloseOrderConfirm={() => setConfirmModalOpen(true)}
@@ -180,7 +188,7 @@ export default function TicketsPage({
         isOpen={confirmModalOpen}
         onClose={() => setConfirmModalOpen(false)}
         onConfirm={handleExecuteCloseOrder}
-        bookings={bookings}
+        bookings={sessionBookings}
         cashierName={cashierName}
       />
 

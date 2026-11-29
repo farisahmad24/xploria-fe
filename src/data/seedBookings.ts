@@ -1,324 +1,123 @@
-import type { mendatang } from '@/types/ticket';
+import { demoDay, demoIso } from '@/data/demoClock';
+import { initialOnlineRules } from '@/data/seedOnlineSales';
+import { initialTicketItems } from '@/data/ticketItems';
+import { buildBookingItems, buildTicketEntries } from '@/lib/bookings';
+import type { Booking, PaymentMethod, SalesChannel } from '@/types/ticket';
 
-export const seedBookings: mendatang[] = [
-  {
-    id: 'seed-1',
-    // 11. No Invoice
-    invoiceNo: 'INV-20261111-001',
-    // 12. No Pesanan
-    orderNo: 'ORD-20261111-001',
-    code: 'TK-TODAY-20261111-001',
-    visitorName: 'Andi Pratama',
-    phone: '081234567890',
-    // 16. Tanggal Kunjungan
-    visitDate: '2026-11-11',
-    items: [
-      { categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 2 },
-      { categoryId: 'anak', name: 'Anak-anak', unitPrice: 15000, quantity: 1 },
-    ],
-    // 13. Total Harga
-    total: 85000,
-    totalPrice: 85000,
-    // 14. Barcode
-    barcode: 'TK-TODAY-20261111-001',
-    // 15. Jumlah Tiket
-    ticketCount: 3,
-    status: 'validated',
-    bookingType: 'hari_ini',
-    paymentMethod: 'qris',
-    createdAt: '2026-11-11T08:15:00.000Z',
-    validatedAt: '2026-11-11T08:15:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-2',
-    invoiceNo: 'INV-20261111-002',
-    orderNo: 'ORD-20261111-002',
-    code: 'TK-BOOK-20261111-002',
-    visitorName: 'Siti Rahayu',
-    phone: '081398765432',
-    visitDate: '2026-11-14',
-    items: [{ categoryId: 'keluarga', name: 'Paket Keluarga', unitPrice: 110000, quantity: 1 }],
-    total: 110000,
-    totalPrice: 110000,
-    barcode: 'TK-BOOK-20261111-002',
-    ticketCount: 1,
-    status: 'booked',
-    bookingType: 'mendatang',
-    paymentMethod: 'cash',
-    createdAt: '2026-11-11T09:30:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-3',
-    invoiceNo: 'INV-20261111-003',
-    orderNo: 'ORD-20261111-003',
-    code: 'TK-TODAY-20261111-003',
-    visitorName: 'Dimas Kurniawan',
-    phone: '085712349988',
-    visitDate: '2026-11-11',
-    items: [{ categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 3 }],
-    total: 105000,
-    totalPrice: 105000,
-    barcode: 'TK-TODAY-20261111-003',
-    ticketCount: 3,
-    status: 'validated',
-    bookingType: 'hari_ini',
-    paymentMethod: 'cash',
-    createdAt: '2026-11-11T10:10:00.000Z',
-    validatedAt: '2026-11-11T10:10:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-4',
-    invoiceNo: 'INV-20261111-004',
-    orderNo: 'ORD-20261111-004',
-    code: 'TK-BOOK-20261111-004',
-    visitorName: 'Michael John (WNA)',
-    phone: '082199887766',
-    visitDate: '2026-11-16',
-    items: [{ categoryId: 'mancanegara', name: 'Wisatawan Mancanegara', unitPrice: 75000, quantity: 2 }],
-    total: 150000,
-    totalPrice: 150000,
-    barcode: 'TK-BOOK-20261111-004',
-    ticketCount: 2,
-    status: 'booked',
-    bookingType: 'mendatang',
-    paymentMethod: 'transfer',
-    createdAt: '2026-11-11T11:20:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-5',
-    invoiceNo: 'INV-20261111-005',
-    orderNo: 'ORD-20261111-005',
-    code: 'TK-BOOK-20261111-005',
-    visitorName: 'Rombongan Komunitas Gowes',
-    phone: '081912345678',
-    visitDate: '2026-11-20',
-    items: [
-      { categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 10 },
-      { categoryId: 'keluarga', name: 'Paket Keluarga', unitPrice: 110000, quantity: 2 },
-    ],
-    total: 570000,
-    totalPrice: 570000,
-    barcode: 'TK-BOOK-20261111-005',
-    ticketCount: 12,
-    status: 'booked',
-    bookingType: 'mendatang',
-    paymentMethod: 'transfer',
-    createdAt: '2026-11-11T13:45:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-6',
-    code: 'TK-BOOK-20261111-006',
-    visitorName: 'Bambang Soedarmono',
-    phone: '087811223344',
-    visitDate: '2026-11-25',
-    items: [{ categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 4 }],
-    total: 140000,
-    status: 'booked',
-    bookingType: 'mendatang',
-    paymentMethod: 'qris',
-    createdAt: '2026-11-11T14:10:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-7',
-    code: 'TK-TODAY-20261111-007',
-    visitorName: 'Rina Wulandari',
-    phone: '081288990011',
-    visitDate: '2026-11-11',
-    items: [
-      { categoryId: 'anak', name: 'Anak-anak', unitPrice: 15000, quantity: 2 },
-      { categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 1 },
-    ],
-    total: 65000,
-    status: 'booked',
-    bookingType: 'hari_ini',
-    paymentMethod: 'cash',
-    createdAt: '2026-11-11T14:35:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-8',
-    code: 'TK-BOOK-20261111-008',
-    visitorName: 'Hendro Wijaya',
-    phone: '085233445566',
-    visitDate: '2026-11-11',
-    items: [{ categoryId: 'keluarga', name: 'Paket Keluarga', unitPrice: 110000, quantity: 1 }],
-    total: 110000,
-    status: 'validated',
-    bookingType: 'mendatang',
-    paymentMethod: 'qris',
-    createdAt: '2026-11-09T10:00:00.000Z',
-    validatedAt: '2026-11-11T09:15:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-9',
-    code: 'TK-TODAY-20261111-009',
-    visitorName: 'Fajar Nugraha',
-    phone: '087711993344',
-    visitDate: '2026-11-11',
-    items: [{ categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 2 }],
-    total: 70000,
-    status: 'booked',
-    bookingType: 'hari_ini',
-    paymentMethod: 'qris',
-    createdAt: '2026-11-11T15:00:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-10',
-    code: 'TK-BOOK-20261111-010',
-    visitorName: 'David Miller (VIP)',
-    phone: '081299008877',
-    visitDate: '2026-11-11',
-    items: [{ categoryId: 'mancanegara', name: 'Wisatawan Mancanegara', unitPrice: 75000, quantity: 2 }],
-    total: 150000,
-    status: 'validated',
-    bookingType: 'mendatang',
-    paymentMethod: 'transfer',
-    createdAt: '2026-11-08T16:20:00.000Z',
-    validatedAt: '2026-11-11T10:45:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  // ─── Data hari ini (2026-11-26) ───────────────────────────────────────────
-  {
-    id: 'seed-11',
-    invoiceNo: 'INV-20261126-001',
-    orderNo: 'ORD-20261126-001',
-    code: 'TK-TODAY-20261126-001',
-    visitorName: 'Andi Pratama',
-    phone: '081234567890',
-    visitDate: '2026-11-26',
-    items: [
-      { categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 2 },
-      { categoryId: 'anak', name: 'Anak-anak', unitPrice: 15000, quantity: 1 },
-    ],
-    total: 85000,
-    totalPrice: 85000,
-    barcode: 'TK-TODAY-20261126-001',
-    ticketCount: 3,
-    status: 'validated',
-    bookingType: 'hari_ini',
-    paymentMethod: 'qris',
-    createdAt: '2026-11-26T08:15:00.000Z',
-    validatedAt: '2026-11-26T08:15:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-12',
-    invoiceNo: 'INV-20261126-002',
-    orderNo: 'ORD-20261126-002',
-    code: 'TK-TODAY-20261126-002',
-    visitorName: 'Dimas Kurniawan',
-    phone: '085712349988',
-    visitDate: '2026-11-26',
-    items: [{ categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 3 }],
-    total: 105000,
-    totalPrice: 105000,
-    barcode: 'TK-TODAY-20261126-002',
-    ticketCount: 3,
-    status: 'validated',
-    bookingType: 'hari_ini',
-    paymentMethod: 'cash',
-    createdAt: '2026-11-26T10:10:00.000Z',
-    validatedAt: '2026-11-26T10:10:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-13',
-    invoiceNo: 'INV-20261126-003',
-    orderNo: 'ORD-20261126-003',
-    code: 'TK-TODAY-20261126-003',
-    visitorName: 'Rina Wulandari',
-    phone: '081288990011',
-    visitDate: '2026-11-26',
-    items: [
-      { categoryId: 'anak', name: 'Anak-anak', unitPrice: 15000, quantity: 2 },
-      { categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 1 },
-    ],
-    total: 65000,
-    totalPrice: 65000,
-    barcode: 'TK-TODAY-20261126-003',
-    ticketCount: 3,
-    status: 'booked',
-    bookingType: 'hari_ini',
-    paymentMethod: 'cash',
-    createdAt: '2026-11-26T14:35:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-14',
-    invoiceNo: 'INV-20261126-004',
-    orderNo: 'ORD-20261126-004',
-    code: 'TK-TODAY-20261126-004',
-    visitorName: 'Hendro Wijaya',
-    phone: '085233445566',
-    visitDate: '2026-11-26',
-    items: [{ categoryId: 'keluarga', name: 'Paket Keluarga', unitPrice: 110000, quantity: 1 }],
-    total: 110000,
-    totalPrice: 110000,
-    barcode: 'TK-TODAY-20261126-004',
-    ticketCount: 1,
-    status: 'validated',
-    bookingType: 'hari_ini',
-    paymentMethod: 'qris',
-    createdAt: '2026-11-26T10:00:00.000Z',
-    validatedAt: '2026-11-26T10:00:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-15',
-    invoiceNo: 'INV-20261126-005',
-    orderNo: 'ORD-20261126-005',
-    code: 'TK-TODAY-20261126-005',
-    visitorName: 'Fajar Nugraha',
-    phone: '087711993344',
-    visitDate: '2026-11-26',
-    items: [{ categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 2 }],
-    total: 70000,
-    totalPrice: 70000,
-    barcode: 'TK-TODAY-20261126-005',
-    ticketCount: 2,
-    status: 'booked',
-    bookingType: 'hari_ini',
-    paymentMethod: 'qris',
-    createdAt: '2026-11-26T15:00:00.000Z',
-    validatedAt: null,
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
-  {
-    id: 'seed-16',
-    invoiceNo: 'INV-20261126-006',
-    orderNo: 'ORD-20261126-006',
-    code: 'TK-TODAY-20261126-006',
-    visitorName: 'Rombongan SD Kartika',
-    phone: '081900112233',
-    visitDate: '2026-11-26',
-    items: [
-      { categoryId: 'anak', name: 'Anak-anak', unitPrice: 15000, quantity: 20 },
-      { categoryId: 'dewasa', name: 'Dewasa', unitPrice: 35000, quantity: 5 },
-    ],
-    total: 475000,
-    totalPrice: 475000,
-    barcode: 'TK-TODAY-20261126-006',
-    ticketCount: 25,
-    status: 'validated',
-    bookingType: 'hari_ini',
-    paymentMethod: 'transfer',
-    createdAt: '2026-11-26T07:30:00.000Z',
-    validatedAt: '2026-11-26T07:30:00.000Z',
-    cashierName: 'Kasir Wisata 1 (Kasir)',
-  },
+const NAMES = [
+  'Andi Pratama', 'Siti Rahayu', 'Dimas Kurniawan', 'Rina Wulandari', 'Budi Santoso', 'Maya Lestari',
+  'Fajar Nugroho', 'Dewi Anggraini', 'Michael John', 'Citra Kusuma', 'Hendra Gunawan', 'Nabila Putri',
+  'Yoga Saputra', 'Lina Marlina', 'Rendra Wijaya', 'Sarah Anderson',
 ];
+const METHODS: PaymentMethod[] = ['cash', 'qris', 'ewallet', 'transfer'];
+
+type Gate = 'none' | 'partial' | 'all';
+
+type Spec = {
+  visit: number; // hari relatif terhadap hari ini
+  bought: number;
+  hour: number;
+  gate: Gate;
+  channel: SalesChannel;
+  quantities: Record<string, number>;
+};
+
+// Kondisi yang wajib terwakili.
+const CASES: Spec[] = [
+  { visit: 0, bought: 0, hour: 8, gate: 'all', channel: 'loket', quantities: { 'tkt-001': 2, 'tkt-002': 1 } },
+  { visit: 0, bought: 0, hour: 9, gate: 'partial', channel: 'loket', quantities: { 'tkt-001': 3 } },
+  { visit: 0, bought: 0, hour: 10, gate: 'none', channel: 'loket', quantities: { 'tkt-003': 1 } },
+  { visit: 0, bought: -2, hour: 14, gate: 'none', channel: 'online', quantities: { 'tkt-004': 2 } },
+  { visit: 0, bought: -1, hour: 19, gate: 'all', channel: 'online', quantities: { 'tkt-007': 1 } },
+  { visit: 1, bought: 0, hour: 11, gate: 'none', channel: 'online', quantities: { 'tkt-001': 2, 'tkt-006': 2 } },
+  { visit: 3, bought: -1, hour: 13, gate: 'none', channel: 'loket', quantities: { 'tkt-008': 2 } },
+  { visit: 12, bought: 0, hour: 12, gate: 'none', channel: 'online', quantities: { 'tkt-003': 2 } },
+  // Lewat masa berlaku dan tidak pernah dipakai.
+  { visit: -6, bought: -8, hour: 15, gate: 'none', channel: 'online', quantities: { 'tkt-001': 2 } },
+  // Tiket online kunjungan kemarin yang masih berlaku.
+  { visit: -1, bought: -1, hour: 16, gate: 'none', channel: 'online', quantities: { 'tkt-005': 2 } },
+];
+
+// Riwayat sebulan ke belakang untuk grafik dan laporan. Sengaja tidak setiap hari
+// ada transaksi: akhir pekan ramai, hari kerja hanya sesekali, sisanya kosong.
+const hasVisitors = (daysAgo: number) => {
+  const weekday = demoDay(-daysAgo).getDay();
+  return daysAgo <= 2 || weekday === 0 || weekday === 6 || daysAgo % 9 === 0;
+};
+
+const HISTORY: Spec[] = Array.from({ length: 29 }, (_, index) => index + 1)
+  .filter(hasVisitors)
+  .flatMap((daysAgo) =>
+  Array.from({ length: 1 + ((daysAgo * 7) % 3) }, (_, n): Spec => {
+    const pick = daysAgo * 3 + n;
+    const types = ['tkt-001', 'tkt-002', 'tkt-003', 'tkt-001', 'tkt-006', 'tkt-004'];
+    return {
+      visit: -daysAgo,
+      bought: -daysAgo,
+      hour: 8 + ((pick * 5) % 9),
+      gate: 'all',
+      channel: pick % 4 === 0 ? 'online' : 'loket',
+      quantities: { [types[pick % types.length]]: 1 + (pick % 4) },
+    };
+  })
+);
+
+function build(spec: Spec, index: number): Booking {
+  const items = buildBookingItems(spec.quantities, initialTicketItems);
+  const created = demoDay(spec.bought, spec.hour, (index * 7) % 60);
+  // Transaksi hari ini tidak boleh bertanggal di masa depan.
+  if (created > new Date()) created.setTime(Date.now() - (index + 1) * 60_000);
+
+  const visitDate = demoIso(spec.visit);
+  const datePart = demoIso(spec.bought).replace(/-/g, '');
+  const sequence = String(index + 1).padStart(3, '0');
+  const sameDay = spec.visit === spec.bought;
+  const code = `${sameDay ? 'TK-TODAY' : 'TK-BOOK'}-${datePart}-${sequence}`;
+
+  const checkedAt = demoDay(spec.visit, Math.min(spec.hour + 1, 17));
+  if (checkedAt > new Date()) checkedAt.setTime(Date.now() - 60_000);
+  const entries = buildTicketEntries(
+    items,
+    visitDate,
+    spec.channel === 'online' ? initialOnlineRules.validityDays : 1,
+    (unit) => `TK-${visitDate.replace(/-/g, '')}-D${sequence}${String(unit + 1).padStart(2, '0')}`
+  ).map((entry, unit) => ({
+    ...entry,
+    checkedInAt: spec.gate === 'all' || (spec.gate === 'partial' && unit === 0) ? checkedAt.toISOString() : null,
+  }));
+  const allIn = entries.every((entry) => entry.checkedInAt);
+
+  const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const discountAmount = spec.channel === 'loket' && index % 9 === 0 ? Math.round(subtotal * 0.1) : 0;
+  const total = subtotal - discountAmount;
+
+  return {
+    id: `demo-${sequence}`,
+    code,
+    orderNo: code,
+    invoiceNo: `INV-${datePart}-${sequence}`,
+    barcode: `BC-${datePart}-${sequence}`,
+    ticketCount: entries.length,
+    visitorName: NAMES[index % NAMES.length],
+    phone: `0812${String(34000000 + index * 137)}`,
+    visitDate,
+    channel: spec.channel,
+    entries,
+    items,
+    subtotal,
+    discountAmount,
+    total,
+    totalPrice: total,
+    status: allIn ? 'validated' : 'booked',
+    bookingType: sameDay ? 'hari_ini' : 'mendatang',
+    // Pembelian aplikasi tidak memakai uang tunai.
+    paymentMethod: METHODS[spec.channel === 'online' ? 1 + (index % 3) : index % 4],
+    createdAt: created.toISOString(),
+    validatedAt: allIn ? checkedAt.toISOString() : null,
+    cashierName: spec.channel === 'online' ? 'Aplikasi Mobile' : 'Kasir Wisata 1',
+  };
+}
+
+export const seedBookings: Booking[] = [...CASES, ...HISTORY]
+  .map(build)
+  .sort((a, b) => b.createdAt.localeCompare(a.createdAt));

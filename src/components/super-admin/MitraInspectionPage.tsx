@@ -16,6 +16,7 @@ import {
   User,
   XCircle,
 } from 'lucide-react';
+import Alert from '@/components/common/Alert';
 import type { MitraAccount } from '@/types/superAdmin';
 import DocumentPreviewModal from './DocumentPreviewModal';
 import RegistrationDetails from './RegistrationDetails';
@@ -168,14 +169,10 @@ export function MitraInspectionPage({
         <div className="min-w-0 space-y-5">
           {/* Status Alert Banner if Rejected or Suspended */}
           {mitra.status === 'REJECTED' && (
-            <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs space-y-1">
-              <div className="flex items-center gap-2 text-rose-700 font-bold">
-                <XCircle className="h-4 w-4" />
-                <span>Pendaftaran Ini Berstatus Ditolak / Menunggu Perbaikan Berkas</span>
-              </div>
-              <p className="text-rose-900 font-semibold">{mitra.rejectionReason}</p>
-              <p className="text-slate-600 mt-1 italic">Catatan: "{mitra.rejectionNote}"</p>
-            </div>
+            <Alert tone="error" title="Pendaftaran Ini Berstatus Ditolak / Menunggu Perbaikan Berkas">
+              <p className="font-semibold">{mitra.rejectionReason}</p>
+              <p className="mt-1 italic text-slate-600">Catatan: "{mitra.rejectionNote}"</p>
+            </Alert>
           )}
 
           {mitra.status === 'SUSPENDED' && (
@@ -488,11 +485,9 @@ export function MitraInspectionPage({
           {actionFlow === 'rejecting' && (
             <div className="space-y-4 rounded-2xl border border-rose-200 bg-white p-4">
               <h3 className="text-sm font-black text-slate-900">Tolak Pendaftaran Mitra</h3>
-              <div className="rounded-2xl bg-rose-50/70 p-3.5 border border-rose-200/80 text-xs text-rose-800">
-                <p className="font-semibold leading-relaxed">
+              <Alert tone="error">
                   Status mitra akan diubah menjadi <strong className="font-black text-rose-900">REJECTED</strong>. Berkas akan dikembalikan ke calon mitra untuk diperbaiki dan dilengkapi.
-                </p>
-              </div>
+              </Alert>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">

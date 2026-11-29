@@ -14,15 +14,16 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import type { ToastFn } from '@/components/common/feedback';
 import CloseOrderConfirmModal from '@/components/tickets/CloseOrderConfirmModal';
 import CloseOrderRecapModal from '@/components/tickets/CloseOrderRecapModal';
 import { initialCloseOrderRecaps } from '@/data/seedCloseOrders';
 import { formatNumber, formatRupiah, generateCloseOrderRecap } from '@/lib/bookings';
-import type { mendatang, CloseOrderRecap } from '@/types/ticket';
+import type { Booking, CloseOrderRecap } from '@/types/ticket';
 
 type DailyRecapViewProps = {
-  bookings: mendatang[];
-  onToast: (message: string) => void;
+  bookings: Booking[];
+  onToast: ToastFn;
 };
 
 export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProps) {

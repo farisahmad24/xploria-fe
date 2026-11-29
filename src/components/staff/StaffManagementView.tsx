@@ -13,12 +13,14 @@ import {
   UserX,
   X,
 } from 'lucide-react';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import type { ToastFn } from '@/components/common/feedback';
 import type { StaffMember } from '@/types/roles';
 
 type StaffManagementViewProps = {
   staffList: StaffMember[];
   onUpdateStaff: (staff: StaffMember[]) => void;
-  onToast: (message: string) => void;
+  onToast: ToastFn;
 };
 
 export default function StaffManagementView({
@@ -36,6 +38,8 @@ export default function StaffManagementView({
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState('Petugas Kasir Tiket');
 
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
   const handleToggleStatus = (id: string) => {
     const updated = staffList.map((s) => {
       if (s.id === id) {
@@ -49,13 +53,13 @@ export default function StaffManagementView({
   };
 
   const handleDeleteStaff = (id: string) => {
-    if (staffList.length <= 1) {
-      onToast('Tidak dapat menghapus seluruh akun staf!');
-      return;
-    }
-    const updated = staffList.filter((s) => s.id !== id);
-    onUpdateStaff(updated);
+    setPendingDeleteId(id);
+  };
+
+  const confirmDeleteStaff = () => {
+    onUpdateStaff(staffList.filter((s) => s.id !== pendingDeleteId));
     onToast('Akun staf berhasil dihapus');
+    setPendingDeleteId(null);
   };
 
   const resetForm = () => {
@@ -322,6 +326,9 @@ export default function StaffManagementView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
+                {staffList.length === 0 && (
+                  <tr><td colSpan={6} className="px-6 py-12 text-center text-sm text-slate-400">Belum ada akun staf.</td></tr>
+                )}
                 {staffList.map((staf) => (
                   <tr key={staf.id} className="hover:bg-ocean-50/30">
                     <td className="px-6 py-4">
@@ -542,6 +549,15 @@ export default function StaffManagementView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeleteId !== null}
+        title="Hapus Akun Staf"
+        message={`Yakin ingin menghapus akun "${staffList.find((staf) => staf.id === pendingDeleteId)?.name ?? ''}"?`}
+        confirmLabel="Ya, Hapus"
+        onConfirm={confirmDeleteStaff}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   );
 }

@@ -10,19 +10,6 @@ export type MitraCategory =
   | 'Agrowisata & Edukasi'
   | 'Waterpark & Pemandian';
 
-export interface MitraDocument {
-  ktpUrl: string;
-  ktpNumber: string;
-  nibUrl: string;
-  nibNumber: string;
-  bankBookUrl: string;
-  bankName: string;
-  bankAccountNumber: string;
-  bankAccountHolder: string;
-  documentType: 'NIB Berbasis Risiko' | 'SK Pokdarwis' | 'Izin Usaha Pariwisata (TDUP)';
-  issueDate: string;
-}
-
 export interface MitraPIC {
   fullName: string;
   nik: string;
@@ -43,11 +30,7 @@ export interface MitraAccount {
   registrationDate: string;
   status: MitraStatus;
   pic: MitraPIC;
-  /** Data contoh / simulasi. Pengajuan dari form memakai `registration`. */
-  documents?: MitraDocument;
-  registration?: MitraRegistration;
-  description?: string;
-  ticketPriceRange?: string;
+  registration: MitraRegistration;
   rejectionReason?: string;
   rejectionNote?: string;
   suspensionReason?: string;

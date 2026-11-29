@@ -1,27 +1,68 @@
-import type { ManualRefund } from '@/lib/refunds';
+import type { Refund } from '@/lib/refunds';
 
-/** Data contoh: refund otomatis yang gagal. Di sistem asli dikirim oleh server. */
-export const initialRefunds: ManualRefund[] = [
+const base = { destinationName: 'Pantai Ploria Indah' };
+
+/** Data contoh. Di sistem asli, status refund dikirim oleh server. */
+export const initialRefunds: Refund[] = [
   {
+    ...base,
     id: 'RFD-1001',
     bookingCode: 'XPL-ON-4821',
-    destinationName: 'Pantai Ploria Indah',
     buyerName: 'Pembeli Contoh A',
     amount: 45000,
     paymentMethod: 'Transfer Virtual Account',
-    failedReason: 'Metode pembayaran tidak mendukung pengembalian otomatis',
     requestedAt: '2026-11-27T09:15:00+07:00',
-    status: 'pending',
+    method: 'otomatis',
+    status: 'failed',
+    failedReason: 'Metode pembayaran tidak mendukung pengembalian otomatis',
+    retryable: false,
   },
   {
+    ...base,
     id: 'RFD-1002',
     bookingCode: 'XPL-ON-4807',
-    destinationName: 'Pantai Ploria Indah',
     buyerName: 'Pembeli Contoh B',
     amount: 30000,
     paymentMethod: 'Dompet digital',
-    failedReason: 'Penyedia pembayaran tidak merespons setelah 3 kali percobaan',
     requestedAt: '2026-11-28T16:40:00+07:00',
-    status: 'pending',
+    method: 'otomatis',
+    status: 'failed',
+    failedReason: 'Penyedia pembayaran tidak merespons',
+    retryable: true,
+  },
+  {
+    ...base,
+    id: 'RFD-1003',
+    bookingCode: 'XPL-ON-4830',
+    buyerName: 'Pembeli Contoh C',
+    amount: 15000,
+    paymentMethod: 'QRIS',
+    requestedAt: '2026-11-29T08:05:00+07:00',
+    method: 'otomatis',
+    status: 'processing',
+  },
+  {
+    ...base,
+    id: 'RFD-1004',
+    bookingCode: 'XPL-ON-4790',
+    buyerName: 'Pembeli Contoh D',
+    amount: 60000,
+    paymentMethod: 'Dompet digital',
+    requestedAt: '2026-11-26T11:20:00+07:00',
+    method: 'otomatis',
+    status: 'success',
+    resolvedAt: '2026-11-26T11:21:00+07:00',
+  },
+  {
+    ...base,
+    id: 'RFD-1005',
+    bookingCode: 'XPL-ON-4772',
+    buyerName: 'Pembeli Contoh E',
+    amount: 30000,
+    paymentMethod: 'QRIS',
+    requestedAt: '2026-11-25T14:00:00+07:00',
+    method: 'otomatis',
+    status: 'success',
+    resolvedAt: '2026-11-25T14:02:00+07:00',
   },
 ];

@@ -41,7 +41,9 @@ export default function PlacesView({ mitraList, onToast }: { mitraList: MitraAcc
   const managerInfo = (place: Place) => {
     const account = place.managerAccount;
     if (!account) return { name: '-', online: '-' };
-    const registration = getRegistrations().find((item) => item.email === account);
+    const registration = getRegistrations().find(
+      (item) => item.email === (account === DEMO_ACCOUNT ? 'wisata1@xploria.com' : account)
+    );
     const status = mitraList.find((mitra) => mitra.id === registration?.id)?.status;
     const name =
       account === DEMO_ACCOUNT ? 'Akun demo' : registration?.operatorName || registration?.fullName || account;

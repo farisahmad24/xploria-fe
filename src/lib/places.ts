@@ -20,7 +20,7 @@ import { readAccountId } from '@/lib/profile';
 import type { MitraRegistration } from '@/types/mitraRegistration';
 import type { ChangeRequest, DayHours, OfficialData, Place } from '@/types/place';
 
-const PLACES_KEY = 'xploria:places:v1';
+const PLACES_KEY = 'xploria:places:v2';
 const CHANGES_KEY = 'xploria:place-changes:v1';
 const NO_CHANGES: ChangeRequest[] = [];
 

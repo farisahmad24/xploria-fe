@@ -77,6 +77,7 @@ export const initialPlaces: Place[] = [
     lng: 105.2043,
     hours: everyDay('09:00', '17:00'),
     visitMinutes: 150,
+    managerAccount: 'maya.taman@contoh.id',
   },
   {
     ...base,
@@ -119,5 +120,6 @@ export const initialPlaces: Place[] = [
     lng: 105.3078,
     hours: everyDay('09:00', '18:00'),
     visitMinutes: 180,
+    managerAccount: 'bambang.telaga@contoh.id',
   },
 ];

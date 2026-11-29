@@ -4,11 +4,8 @@ import {
   ArrowLeft,
   Building2,
   Check,
-  Eye,
-  FileCheck2,
   Mail,
   MapPin,
-  Maximize2,
   Phone,
   Power,
   RotateCcw,
@@ -18,7 +15,6 @@ import {
 } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import type { MitraAccount } from '@/types/superAdmin';
-import DocumentPreviewModal from './DocumentPreviewModal';
 import RegistrationDetails from './RegistrationDetails';
 
 export interface MitraInspectionPageProps {
@@ -29,14 +25,6 @@ export interface MitraInspectionPageProps {
   onSuspend: (mitraId: string, reason: string) => void;
   onReactivate: (mitraId: string, reason?: string) => void;
 }
-
-const QUICK_REJECTION_REASONS = [
-  'Foto berkas NIB buram & nomor izin tidak terbaca jelas',
-  'Nama pada buku tabungan / rekening tidak sesuai dengan identitas PIC',
-  'Dokumen izin operasional / SK Pokdarwis belum dilampirkan lengkap',
-  'Nomor Induk Kependudukan (NIK) pada KTP tidak terverifikasi Dukcapil',
-  'Kategori objek wisata dan kelengkapan fasilitas belum memenuhi standar keselamatan',
-];
 
 const REGISTRATION_REJECTION_REASONS = [
   'Dokumen tidak terbaca jelas',
@@ -66,9 +54,6 @@ export function MitraInspectionPage({
   onSuspend,
   onReactivate,
 }: MitraInspectionPageProps) {
-  const [activeDocTab, setActiveDocTab] = useState<'ktp' | 'nib' | 'bank'>('ktp');
-  const [zoomModalOpen, setZoomModalOpen] = useState(false);
-
   // 3 Mandatory Compliance Checklists
   const alreadyActive = mitra.status === 'ACTIVE';
   const [checkKtp, setCheckKtp] = useState(alreadyActive);
@@ -76,43 +61,25 @@ export function MitraInspectionPage({
   const [checkBank, setCheckBank] = useState(alreadyActive);
 
   const [actionFlow, setActionFlow] = useState<'none' | 'rejecting' | 'suspending'>('none');
-  const [selectedQuickReason, setSelectedQuickReason] = useState<string>(
-    (mitra.registration ? REGISTRATION_REJECTION_REASONS : QUICK_REJECTION_REASONS)[0]
-  );
+  const [selectedQuickReason, setSelectedQuickReason] = useState<string>(REGISTRATION_REJECTION_REASONS[0]);
   const [actionNote, setActionNote] = useState('');
 
   const isAllChecked = checkKtp && checkNib && checkBank;
-  const { documents, registration } = mitra;
-  const rejectionReasons = registration ? REGISTRATION_REJECTION_REASONS : QUICK_REJECTION_REASONS;
-  const checklist = registration
-    ? [
-        {
-          title: '1. Identitas KTP Sesuai Penanggung Jawab',
-          detail: `Nama (${mitra.pic.fullName}) dan NIK (${mitra.pic.nik}) cocok dengan KTP.`,
-        },
-        {
-          title: '2. Dokumen Legalitas Lengkap & Sah',
-          detail: 'NIB, NPWP, dan dokumen sesuai jenis pengelola dapat diverifikasi.',
-        },
-        {
-          title: '3. Lokasi & Hak Kelola Sesuai',
-          detail: 'Bukti hak kelola sah dan titik di peta menunjuk lokasi wisata yang benar.',
-        },
-      ]
-    : [
-        {
-          title: '1. Identitas KTP Sesuai PIC Pendaftar',
-          detail: `Nama pada KTP (${mitra.pic.fullName}) dan NIK (${mitra.pic.nik}) cocok 100% tanpa manipulasi data.`,
-        },
-        {
-          title: '2. Dokumen Izin Usaha / SK Pokdarwis Sah & Terbaca Jelas',
-          detail: `Berkas legalitas ${documents?.documentType} memuat stempel/tanda tangan sah pejabat berwenang.`,
-        },
-        {
-          title: '3. Rekening Bank Sesuai PIC atau Badan Manajer',
-          detail: `Pemilik rekening (${documents?.bankAccountHolder}) di ${documents?.bankName} terhubung langsung dengan calon mitra.`,
-        },
-      ];
+  const { registration } = mitra;
+  const checklist = [
+    {
+      title: '1. Identitas KTP Sesuai Penanggung Jawab',
+      detail: `Nama (${mitra.pic.fullName}) dan NIK (${mitra.pic.nik}) cocok dengan KTP.`,
+    },
+    {
+      title: '2. Dokumen Legalitas Lengkap & Sah',
+      detail: 'NIB, NPWP, dan dokumen sesuai jenis pengelola dapat diverifikasi.',
+    },
+    {
+      title: '3. Lokasi & Hak Kelola Sesuai',
+      detail: 'Bukti hak kelola sah dan titik di peta menunjuk lokasi wisata yang benar.',
+    },
+  ];
   const checks = [
     [checkKtp, setCheckKtp],
     [checkNib, setCheckNib],
@@ -211,12 +178,6 @@ export function MitraInspectionPage({
                   <p className="font-mono font-semibold text-slate-800 mt-0.5">{mitra.coordinates}</p>
                 </div>
               )}
-              {mitra.description && (
-                <div className="sm:col-span-2">
-                  <span className="text-[10px] font-bold uppercase text-slate-400">Deskripsi Wisata</span>
-                  <p className="text-slate-600 mt-0.5 leading-relaxed">{mitra.description}</p>
-                </div>
-              )}
             </div>
 
             {/* Sub-Section: PIC Identitas */}
@@ -262,111 +223,8 @@ export function MitraInspectionPage({
             </div>
           </div>
 
-          {/* Section 2: Pratinjau Dokumen Legalitas */}
-          {registration && <RegistrationDetails registration={registration} />}
-          {documents && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileCheck2 className="h-4 w-4 text-[#286EF2]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Pratinjau Dokumen Legalitas & Rekening
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setZoomModalOpen(true)}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#286EF2] hover:underline"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-                <span>Perbesar Dokumen</span>
-              </button>
-            </div>
-
-            {/* Document Tabs */}
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <button
-                type="button"
-                onClick={() => setActiveDocTab('ktp')}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${activeDocTab === 'ktp'
-                    ? 'bg-[#286EF2] text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-              >
-                <span>1. KTP PIC</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveDocTab('nib')}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${activeDocTab === 'nib'
-                    ? 'bg-[#286EF2] text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-              >
-                <span>2. Izin NIB / SK</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveDocTab('bank')}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${activeDocTab === 'bank'
-                    ? 'bg-[#286EF2] text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-              >
-                <span>3. Rekening Pencairan</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              </button>
-            </div>
-
-            {/* Document Card Preview */}
-            <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group">
-              <img
-                src={
-                  activeDocTab === 'ktp'
-                    ? documents.ktpUrl
-                    : activeDocTab === 'nib'
-                      ? documents.nibUrl
-                      : documents.bankBookUrl
-                }
-                alt="Document Preview"
-                className="w-full h-56 object-cover object-center opacity-90 transition group-hover:opacity-100"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4 text-white">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-blue-200 block">
-                      {activeDocTab === 'ktp'
-                        ? 'Kartu Tanda Penduduk'
-                        : activeDocTab === 'nib'
-                          ? documents.documentType
-                          : 'Rekening Bank Resmi'}
-                    </span>
-                    <span className="font-bold text-sm">
-                      {activeDocTab === 'ktp'
-                        ? `NIK: ${documents.ktpNumber}`
-                        : activeDocTab === 'nib'
-                          ? `No. Izin: ${documents.nibNumber}`
-                          : `${documents.bankName} - ${documents.bankAccountNumber}`}
-                    </span>
-                    <p className="text-xs text-slate-300">
-                      Pemilik: {activeDocTab === 'bank' ? documents.bankAccountHolder : mitra.pic.fullName}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setZoomModalOpen(true)}
-                    className="rounded-xl bg-white/20 backdrop-blur-md px-3 py-2 text-xs font-bold hover:bg-white/30 transition flex items-center gap-1.5"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    <span>Periksa</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          )}
+          {/* Section 2: Data pengajuan & berkas */}
+          <RegistrationDetails registration={registration} />
         </div>
 
         <div className="space-y-4 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
@@ -498,7 +356,7 @@ export function MitraInspectionPage({
                   onChange={(e) => setSelectedQuickReason(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 >
-                  {rejectionReasons.map((r, i) => (
+                  {REGISTRATION_REJECTION_REASONS.map((r, i) => (
                     <option key={i} value={r}>
                       {r}
                     </option>
@@ -579,13 +437,6 @@ export function MitraInspectionPage({
         </div>
       </div>
 
-      {/* Perbesar gambar dokumen (hanya data contoh) */}
-      <DocumentPreviewModal
-        isOpen={zoomModalOpen && !!documents}
-        onClose={() => setZoomModalOpen(false)}
-        mitra={mitra}
-        activeDocType={activeDocTab}
-      />
     </div>
   );
 }

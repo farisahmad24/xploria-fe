@@ -1,43 +1,67 @@
 /**
- * Refund manual: hanya permintaan yang gagal dikembalikan otomatis.
+ * Pengembalian dana: otomatis lewat penyedia pembayaran, manual hanya jika gagal.
  *
- * SEMENTARA disimpan di localStorage dengan data contoh.
+ * SEMENTARA disimpan di localStorage dengan data contoh. Tidak ada uang yang berpindah.
  *
  * BACKEND:
+ * - Server yang memutuskan boleh tidaknya batal, lalu memanggil API refund penyedia
+ *   pembayaran (kunci rahasia tidak boleh ada di web / aplikasi). Status akhir
+ *   diterima lewat webhook.
  * - Daftar: GET /api/web/v1/super-admin/refunds?status=
- * - Selesai: POST /api/web/v1/super-admin/refunds/{id}/complete { note }
- * - Server yang memutuskan boleh tidaknya batal dan mencoba refund otomatis lebih dulu.
+ * - Coba lagi: POST /api/web/v1/super-admin/refunds/{id}/retry
+ * - Selesai manual: POST /api/web/v1/super-admin/refunds/{id}/complete { note }
  */
 import { initialRefunds } from '@/data/seedRefunds';
 import { readStored, useStoredValue, writeStored } from '@/lib/localStore';
 
-export type ManualRefund = {
+export type Refund = {
   id: string;
   bookingCode: string;
   destinationName: string;
   buyerName: string;
   amount: number;
   paymentMethod: string;
-  failedReason: string;
   requestedAt: string;
-  status: 'pending' | 'done';
+  method: 'otomatis' | 'manual';
+  status: 'processing' | 'success' | 'failed';
+  failedReason?: string;
+  /** Apakah kegagalannya sementara sehingga layak dicoba lagi. */
+  retryable?: boolean;
   transferNote?: string;
   resolvedAt?: string;
   resolvedBy?: string;
 };
 
-const KEY = 'xploria:refunds:v1';
+const KEY = 'xploria:refunds:v2';
 
-export const useRefunds = () => useStoredValue<ManualRefund[]>(KEY, initialRefunds);
+export const useRefunds = () => useStoredValue<Refund[]>(KEY, initialRefunds);
+const getRefunds = () => readStored<Refund[]>(KEY, initialRefunds);
 
-export function completeRefund(id: string, note: string, adminName: string): boolean {
-  const list = readStored<ManualRefund[]>(KEY, initialRefunds);
-  return writeStored(
+const update = (id: string, patch: Partial<Refund>) =>
+  writeStored(
     KEY,
-    list.map((item) =>
-      item.id === id
-        ? { ...item, status: 'done' as const, transferNote: note, resolvedBy: adminName, resolvedAt: new Date().toISOString() }
-        : item
-    )
+    getRefunds().map((item) => (item.id === id ? { ...item, ...patch } : item))
   );
+
+/** Simulasi percobaan ulang: kegagalan sementara berhasil, selain itu tetap gagal. */
+export function retryRefund(id: string): 'success' | 'failed' | 'error' {
+  const item = getRefunds().find((refund) => refund.id === id);
+  if (!item) return 'error';
+  if (!item.retryable) return 'failed';
+  const saved = update(id, {
+    status: 'success',
+    failedReason: undefined,
+    resolvedAt: new Date().toISOString(),
+  });
+  return saved ? 'success' : 'error';
+}
+
+export function completeRefundManually(id: string, note: string, adminName: string): boolean {
+  return update(id, {
+    method: 'manual',
+    status: 'success',
+    transferNote: note,
+    resolvedBy: adminName,
+    resolvedAt: new Date().toISOString(),
+  });
 }

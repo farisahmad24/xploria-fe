@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { initialAuditLogs, initialMitraAccounts } from '@/data/seedSuperAdmin';
+import { initialAuditLogs, seedRegistrations, seedReviews } from '@/data/seedSuperAdmin';
 import { readStored, useStoredValue, writeStored } from '@/lib/localStore';
 import { MIN_PASSWORD_LENGTH, findRoleByEmail, hashPassword } from '@/lib/profile';
 import type { AuditLogEntry, MitraAccount, MitraCategory, MitraStatus } from '@/types/superAdmin';
@@ -222,8 +222,17 @@ export function validateStep(step: number, values: RegistrationValues, files: Re
 
 const NO_REGISTRATIONS: MitraRegistration[] = [];
 
+/** Hanya pengajuan yang dibuat di browser ini. */
+const getStoredRegistrations = () => readStored<MitraRegistration[]>(STORAGE_KEY, NO_REGISTRATIONS);
+
+/** Pengajuan dengan email yang sama menggantikan data contoh. */
+const withSeeds = (stored: MitraRegistration[]) => [
+  ...stored,
+  ...seedRegistrations.filter((seed) => !stored.some((item) => item.email === seed.email)),
+];
+
 export function getRegistrations(): MitraRegistration[] {
-  return readStored<MitraRegistration[]>(STORAGE_KEY, NO_REGISTRATIONS);
+  return withSeeds(getStoredRegistrations());
 }
 
 export function findRegistrationByEmail(email: string): MitraRegistration | undefined {
@@ -262,7 +271,7 @@ export async function submitRegistration(
 
   const previous = findRegistrationByEmail(registration.email);
   const previousStatus = previous ? getReview(previous).status : undefined;
-  const others = getRegistrations().filter((item) => item.email !== registration.email);
+  const others = getStoredRegistrations().filter((item) => item.email !== registration.email);
   if (!writeStored(STORAGE_KEY, [registration, ...others])) return null;
 
   addAuditLogEntry({
@@ -286,7 +295,6 @@ export async function submitRegistration(
 // ─── Keputusan Super Admin (simulasi di browser yang sama) ────────────────
 
 const REVIEW_KEY = 'ePloria_mitra_reviews';
-const SIMULATED_KEY = 'ePloria_mitra_simulated';
 const AUDIT_KEY = 'ePloria_audit_logs';
 
 export type MitraReview = Pick<
@@ -295,12 +303,11 @@ export type MitraReview = Pick<
 >;
 
 const NO_REVIEWS: Record<string, MitraReview> = {};
-const NO_SIMULATED: MitraAccount[] = [];
 
 const readReviews = () => readStored<Record<string, MitraReview>>(REVIEW_KEY, NO_REVIEWS);
 
 export function getReview(item: { id: string; status: MitraStatus }): MitraReview {
-  return readReviews()[item.id] ?? { status: item.status };
+  return readReviews()[item.id] ?? seedReviews[item.id] ?? { status: item.status };
 }
 
 /** Mengganti keputusan sebelumnya. Mengembalikan false jika penyimpanan gagal. */
@@ -308,8 +315,8 @@ export function saveReview(mitraId: string, review: MitraReview): boolean {
   return writeStored(REVIEW_KEY, { ...readReviews(), [mitraId]: review });
 }
 
-export function addSimulatedMitra(mitra: MitraAccount): boolean {
-  return writeStored(SIMULATED_KEY, [mitra, ...readStored(SIMULATED_KEY, NO_SIMULATED)]);
+export function addSimulatedRegistration(registration: MitraRegistration): boolean {
+  return writeStored(STORAGE_KEY, [registration, ...getStoredRegistrations()]);
 }
 
 export function addAuditLogEntry(entry: AuditLogEntry): boolean {
@@ -326,7 +333,7 @@ function formatRegistrationDate(iso: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())} WIB`;
 }
 
-function toMitraAccount(item: MitraRegistration): MitraAccount {
+export function toMitraAccount(item: MitraRegistration): MitraAccount {
   return {
     id: item.id,
     destinationName: item.destinationName,
@@ -351,17 +358,19 @@ function toMitraAccount(item: MitraRegistration): MitraAccount {
   };
 }
 
-/** Pengajuan dari form, mitra simulasi, dan data contoh, lengkap dengan keputusan terakhir. */
+/** Pengajuan dari form dan data contoh, lengkap dengan keputusan terakhir. */
 export function useMitraList(): MitraAccount[] {
   const registrations = useStoredValue(STORAGE_KEY, NO_REGISTRATIONS);
-  const simulated = useStoredValue(SIMULATED_KEY, NO_SIMULATED);
   const reviews = useStoredValue(REVIEW_KEY, NO_REVIEWS);
   return useMemo(
     () =>
-      [...registrations.map(toMitraAccount), ...simulated, ...initialMitraAccounts].map((mitra) => ({
-        ...mitra,
-        ...reviews[mitra.id],
-      })),
-    [registrations, simulated, reviews]
+      withSeeds(registrations)
+        .map(toMitraAccount)
+        .map((mitra) => ({
+          ...mitra,
+          ...seedReviews[mitra.id],
+          ...reviews[mitra.id],
+        })),
+    [registrations, reviews]
   );
 }

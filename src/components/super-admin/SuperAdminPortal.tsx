@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import {
   addAuditLogEntry,
-  addSimulatedMitra,
+  addSimulatedRegistration,
+  toMitraAccount,
   saveReview,
   useAuditLogs,
   useMitraList,
@@ -25,6 +26,7 @@ import RefundsView from '@/components/super-admin/RefundsView';
 import { linkApprovedMitra, reviewChangeRequest, useChangeRequests } from '@/lib/places';
 import { useRefunds } from '@/lib/refunds';
 import type { ChangeRequest } from '@/types/place';
+import type { MitraRegistration } from '@/types/mitraRegistration';
 
 interface SuperAdminPortalProps {
   onLogout: () => void;
@@ -57,7 +59,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   const bugReports = useBugReports();
   const openBugCount = bugReports.filter((r) => r.status !== 'done').length;
   const pendingChangeCount = useChangeRequests().filter((r) => r.status === 'pending').length;
-  const pendingRefundCount = useRefunds().filter((r) => r.status === 'pending').length;
+  const pendingRefundCount = useRefunds().filter((r) => r.status === 'failed').length;
 
   // Current logged in Super Admin identity (dari profil tersimpan)
   const sessionProfile = useSessionProfile('superadmin');
@@ -104,7 +106,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
     const target = mitraList.find((m) => m.id === mitraId);
     if (!target) return;
     // Mitra yang disetujui langsung terhubung ke tempatnya.
-    if (actionType === 'APPROVE' && target.registration && !linkApprovedMitra(target.registration)) {
+    if (actionType === 'APPROVE' && !linkApprovedMitra(target.registration)) {
       showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.', 'error');
       return;
     }
@@ -189,11 +191,12 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   };
 
   // Aksi 5: Simulasi Pendaftaran Mitra Baru
-  const handleAddMitra = (newMitra: MitraAccount) => {
-    if (!addSimulatedMitra(newMitra)) {
+  const handleAddMitra = (registration: MitraRegistration) => {
+    if (!addSimulatedRegistration(registration)) {
       showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.', 'error');
       return;
     }
+    const newMitra = toMitraAccount(registration);
     addAuditLog(
       'REGISTER',
       newMitra,
@@ -212,6 +215,11 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
       openBugCount={openBugCount}
       pendingChangeCount={pendingChangeCount}
       pendingRefundCount={pendingRefundCount}
+      mitraList={mitraList}
+      onOpenMitra={(mitra) => {
+        setActiveTab('validasi-mitra');
+        inspectMitra(mitra);
+      }}
       profile={sessionProfile}
       onOpenProfile={() => selectTab('profil')}
       onLogout={onLogout}

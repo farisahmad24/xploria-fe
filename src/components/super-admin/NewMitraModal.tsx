@@ -1,364 +1,153 @@
-import React, { useState } from 'react';
-import {
-  Building2,
-  Check,
-  Compass,
-  FileUp,
-  MapPin,
-  Plus,
-  Sparkles,
-  User,
-  X,
-} from 'lucide-react';
-import type { MitraAccount, MitraCategory } from '@/types/superAdmin';
+import { useState } from 'react';
+import { Plus, X } from 'lucide-react';
+import { OPERATOR_TYPES, getDocumentList } from '@/lib/mitraRegistration';
+import type { DocumentKey, MitraRegistration, OperatorType } from '@/types/mitraRegistration';
+import type { MitraCategory } from '@/types/superAdmin';
 
-export interface NewMitraModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onAddMitra?: (newMitra: MitraAccount) => void;
-  onSubmit?: (newMitra: MitraAccount) => void;
-}
+type Template = {
+  destinationName: string;
+  category: MitraCategory;
+  city: string;
+  district: string;
+  village: string;
+  address: string;
+  lat: string;
+  lng: string;
+  operatorType: OperatorType;
+  operatorName: string;
+  fullName: string;
+  position: string;
+};
 
-const TEMPLATES = [
+// Tempat karangan yang belum ada di daftar.
+const TEMPLATES: Template[] = [
   {
-    destinationName: 'Pantai Klayar Seruling Samudra',
-    category: 'Pantai & Bahari' as MitraCategory,
-    city: 'Kabupaten Pacitan',
-    province: 'Jawa Timur',
-    address: 'Desa Sendang, Kec. Donorojo, Pacitan',
-    coordinates: '-8.225190, 110.952109',
-    description: 'Pantai berpasir putih dengan bebatuan karang berbentuk Sphinx dan fenomena semburan air seruling samudra.',
-    ticketPriceRange: 'Rp 15.000 - Rp 30.000',
-    picName: 'Danang Prasetyo, S.Sos',
-    picNik: '3501021908860002',
-    picPosition: 'Ketua BUMDes Sendang Berkah',
-    picEmail: 'danang.klayar@gmail.com',
-    picWa: '081234567812',
-    nibNumber: '0220109988123',
-    bankName: 'Bank BRI (Persero) Tbk',
-    bankNumber: '0019-01-098234-50-2',
-    bankHolder: 'BUMDes Sendang Berkah Klayar',
-    docType: 'SK Pokdarwis' as const,
+    destinationName: 'Pulau Pasir Timbul',
+    category: 'Pantai & Bahari',
+    city: 'Kabupaten Pesisir Barat',
+    district: 'Pesisir Tengah',
+    village: 'Rawas',
+    address: 'Jl. Dermaga Nelayan No. 3',
+    lat: '-5.1932',
+    lng: '103.9312',
+    operatorType: 'pokdarwis',
+    operatorName: 'Pokdarwis Pasir Timbul',
+    fullName: 'Nur Hidayah',
+    position: 'Ketua',
   },
   {
-    destinationName: 'Kawasan Wisata Candi Gedong Songo',
-    category: 'Budaya & Sejarah' as MitraCategory,
-    city: 'Kabupaten Semarang',
-    province: 'Jawa Tengah',
-    address: 'Candi, Krajan, Banyukuning, Kec. Bandungan',
-    coordinates: '-7.204891, 110.342190',
-    description: 'Kompleks sembilan candi Hindu peninggalan abad ke-8 di lereng Gunung Ungaran berketinggian 1.200 mdpl dengan pemandian air hangat belerang.',
-    ticketPriceRange: 'Rp 20.000 - Rp 75.000',
-    picName: 'Rina Kusumaningrum, M.Par',
-    picNik: '3322041209840003',
-    picPosition: 'Manajer Manajer Kawasan Cagar Budaya',
-    picEmail: 'rina.gedongsongo@gmail.com',
-    picWa: '085640199234',
-    nibNumber: '9120008876123',
-    bankName: 'Bank Jateng',
-    bankNumber: '102-390-119284',
-    bankHolder: 'Manajer Candi Gedong Songo Semarang',
-    docType: 'Izin Usaha Pariwisata (TDUP)' as const,
+    destinationName: 'Museum Rumah Panggung',
+    category: 'Budaya & Sejarah',
+    city: 'Kabupaten Way Kanan',
+    district: 'Blambangan Umpu',
+    village: 'Umpu Kencana',
+    address: 'Jl. Balai Adat No. 9',
+    lat: '-4.5021',
+    lng: '104.5528',
+    operatorType: 'pemerintah',
+    operatorName: 'UPTD Kebudayaan Way Kanan',
+    fullName: 'Hendra Saputra',
+    position: 'Kepala UPTD',
   },
   {
-    destinationName: 'Taman Kelinci & Agro Edukasi Pujon Kidul',
-    category: 'Agrowisata & Edukasi' as MitraCategory,
-    city: 'Kabupaten Malang',
-    province: 'Jawa Timur',
-    address: 'Desa Wisata Pujon Kidul, Kec. Pujon',
-    coordinates: '-7.848912, 112.482190',
-    description: 'Desa wisata agro terpadu dengan kafe sawah berlatar Gunung Dorowati, petik sayur organik, dan edukasi peternakan sapi perah.',
-    ticketPriceRange: 'Rp 15.000 - Rp 25.000',
-    picName: 'Umar Farouq',
-    picNik: '3507021405890001',
-    picPosition: 'Kepala Manajer BUMDes Pujon Kidul',
-    picEmail: 'umar.pujonkidul@gmail.com',
-    picWa: '081333456789',
-    nibNumber: '0220998811234',
-    bankName: 'Bank Mandiri (Persero) Tbk',
-    bankNumber: '144-00-1928374-9',
-    bankHolder: 'BUMDes Sumber Sejahtera Pujon Kidul',
-    docType: 'NIB Berbasis Risiko' as const,
+    destinationName: 'Agrowisata Kopi Bukit Sari',
+    category: 'Agrowisata & Edukasi',
+    city: 'Kabupaten Tulang Bawang Barat',
+    district: 'Tumijajar',
+    village: 'Daya Asri',
+    address: 'Jl. Kebun Kopi No. 17',
+    lat: '-4.4519',
+    lng: '105.0521',
+    operatorType: 'badan_usaha',
+    operatorName: 'Koperasi Tani Bukit Sari',
+    fullName: 'Wawan Gunawan',
+    position: 'Ketua Koperasi',
   },
 ];
 
-export function NewMitraModal({ isOpen, onClose, onAddMitra, onSubmit }: NewMitraModalProps) {
-  const [selectedTemplate, setSelectedTemplate] = useState<number>(0);
-  const [destinationName, setDestinationName] = useState(TEMPLATES[0].destinationName);
-  const [category, setCategory] = useState<MitraCategory>(TEMPLATES[0].category);
-  const [city, setCity] = useState(TEMPLATES[0].city);
-  const [province, setProvince] = useState(TEMPLATES[0].province);
-  const [address, setAddress] = useState(TEMPLATES[0].address);
-  const [picName, setPicName] = useState(TEMPLATES[0].picName);
-  const [picNik, setPicNik] = useState(TEMPLATES[0].picNik);
-  const [picEmail, setPicEmail] = useState(TEMPLATES[0].picEmail);
-  const [picWa, setPicWa] = useState(TEMPLATES[0].picWa);
-  const [bankName, setBankName] = useState(TEMPLATES[0].bankName);
-  const [bankAccount, setBankAccount] = useState(TEMPLATES[0].bankNumber);
-  const [bankHolder, setBankHolder] = useState(TEMPLATES[0].bankHolder);
+const buildRegistration = (template: Template): MitraRegistration => {
+  const stamp = String(Date.now());
+  const documents = Object.fromEntries(
+    getDocumentList(template.operatorType)
+      .filter((doc) => doc.required)
+      .map((doc) => [doc.key, { name: `${doc.key}.pdf`, size: 250_000, type: 'application/pdf' }])
+  ) as Partial<Record<DocumentKey, { name: string; size: number; type: string }>>;
 
-  const handleApplyTemplate = (index: number) => {
-    setSelectedTemplate(index);
-    const t = TEMPLATES[index];
-    setDestinationName(t.destinationName);
-    setCategory(t.category);
-    setCity(t.city);
-    setProvince(t.province);
-    setAddress(t.address);
-    setPicName(t.picName);
-    setPicNik(t.picNik);
-    setPicEmail(t.picEmail);
-    setPicWa(t.picWa);
-    setBankName(t.bankName);
-    setBankAccount(t.bankNumber);
-    setBankHolder(t.bankHolder);
+  return {
+    ...template,
+    id: `MITRA-SIM-${stamp.slice(-6)}`,
+    email: `simulasi.${stamp.slice(-6)}@contoh.id`,
+    whatsapp: '081200000099',
+    province: 'Lampung',
+    landmark: '',
+    placeId: '',
+    nik: '1801010101900099',
+    nibNumber: '0220108800099',
+    npwpNumber: '012345600000099',
+    status: 'PENDING',
+    submittedAt: new Date().toISOString(),
+    documents,
+    photos: [{ name: 'foto-lokasi-1.jpg', size: 700_000, type: 'image/jpeg' }],
   };
+};
 
+type Props = {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (registration: MitraRegistration) => void;
+};
+
+/** Membuat pengajuan contoh berstatus PENDING untuk mencoba alur verifikasi. */
+export function NewMitraModal({ isOpen, onClose, onSubmit }: Props) {
+  const [selected, setSelected] = useState(0);
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const t = TEMPLATES[selectedTemplate] || TEMPLATES[0];
-    const newId = `MITRA-2026-${String(Math.floor(Math.random() * 900) + 100)}`;
-
-    const newMitra: MitraAccount = {
-      id: newId,
-      destinationName,
-      category,
-      address,
-      district: 'Pusat Wisata',
-      city,
-      province,
-      coordinates: t.coordinates,
-      registrationDate: 'Hari ini, Baru saja',
-      status: 'PENDING',
-      description: t.description,
-      ticketPriceRange: t.ticketPriceRange,
-      pic: {
-        fullName: picName,
-        nik: picNik,
-        position: t.picPosition,
-        email: picEmail,
-        whatsapp: picWa,
-      },
-      documents: {
-        ktpNumber: picNik,
-        ktpUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop',
-        nibNumber: t.nibNumber,
-        nibUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=800&auto=format&fit=crop',
-        bankName,
-        bankAccountNumber: bankAccount,
-        bankAccountHolder: bankHolder,
-        bankBookUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=800&auto=format&fit=crop',
-        documentType: t.docType,
-        issueDate: '2024',
-      },
-    };
-
-    (onSubmit || onAddMitra)?.(newMitra);
-    onClose();
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 animate-fadeIn">
-      <div className="relative flex flex-col w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-[#286EF2] text-white">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20">
-              <Sparkles className="h-5 w-5 text-white" />
-            </span>
-            <div>
-              <h3 className="text-base font-black">Simulasi Masuk Pendaftaran Mitra Baru</h3>
-              <p className="text-xs text-blue-100">
-                Generate calon mitra berstatus <span className="font-bold underline">PENDING</span> untuk pengujian alur verifikasi
-              </p>
-            </div>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-label="Simulasi pendaftaran" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-black text-slate-900">Simulasi Pendaftaran Baru</h3>
+            <p className="text-xs text-slate-500">Pilih contoh pengajuan yang akan masuk antrean verifikasi.</p>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-2 text-white/80 hover:bg-white/20 transition"
-          >
+          <button type="button" onClick={onClose} aria-label="Tutup" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
-          {/* Preset Template Selector */}
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-              Pilih Template Simulasi Cepat (Rekomendasi):
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {TEMPLATES.map((tmpl, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => handleApplyTemplate(idx)}
-                  className={`p-3 rounded-2xl text-left border transition-all ${selectedTemplate === idx
-                      ? 'border-[#286EF2] bg-blue-50/70 ring-2 ring-blue-100'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
-                >
-                  <p className="font-bold text-slate-800 truncate">{tmpl.destinationName}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">{tmpl.city}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-t border-slate-100 pt-3 space-y-3">
-            <h4 className="font-bold text-slate-700 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-[#286EF2]" />
-              <span>Identitas Destinasi Calon Mitra</span>
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  Nama Objek Wisata
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={destinationName}
-                  onChange={(e) => setDestinationName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  Kategori Wisata
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as MitraCategory)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                >
-                  <option value="Pantai & Bahari">Pantai & Bahari</option>
-                  <option value="Pegunungan & Alam">Pegunungan & Alam</option>
-                  <option value="Taman Rekreasi & Hiburan">Taman Rekreasi & Hiburan</option>
-                  <option value="Budaya & Sejarah">Budaya & Sejarah</option>
-                  <option value="Agrowisata & Edukasi">Agrowisata & Edukasi</option>
-                  <option value="Waterpark & Pemandian">Waterpark & Pemandian</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  Kabupaten / Kota
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  Provinsi
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={province}
-                  onChange={(e) => setProvince(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-slate-100 pt-3 space-y-3">
-            <h4 className="font-bold text-slate-700 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <User className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Data Penanggung Jawab (PIC) & Rekening</span>
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  Nama PIC
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={picName}
-                  onChange={(e) => setPicName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  NIK PIC
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={picNik}
-                  onChange={(e) => setPicNik(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-mono font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  Bank Pencairan
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                  Nama Pemilik Rekening
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={bankHolder}
-                  onChange={(e) => setBankHolder(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#286EF2]"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Footer Submit */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+        <div className="mt-4 space-y-2">
+          {TEMPLATES.map((template, index) => (
             <button
+              key={template.destinationName}
               type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+              aria-pressed={selected === index}
+              onClick={() => setSelected(index)}
+              className={`w-full rounded-2xl border p-3 text-left ${
+                selected === index ? 'border-[#286EF2] bg-blue-50/70' : 'border-slate-200 hover:border-slate-300'
+              }`}
             >
-              Batal
+              <p className="text-sm font-bold text-slate-800">{template.destinationName}</p>
+              <p className="text-xs text-slate-500">
+                {template.city} · {OPERATOR_TYPES[template.operatorType].label}
+              </p>
             </button>
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-[#286EF2] text-white font-bold hover:bg-blue-600 transition shadow-md shadow-blue-500/25 flex items-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Simulasikan Pendaftaran</span>
-            </button>
-          </div>
-        </form>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            onSubmit(buildRegistration(TEMPLATES[selected]));
+            onClose();
+          }}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#286EF2] py-3 text-sm font-bold text-white hover:bg-blue-600"
+        >
+          <Plus className="h-4 w-4" />
+          Simulasikan Pendaftaran
+        </button>
       </div>
     </div>
   );
 }
 
 export default NewMitraModal;
-

@@ -87,7 +87,7 @@ export function MitraValidationView({
             Validasi Akun Mitra Wisata
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Pusat verifikasi legalitas objek wisata, identitas penanggung jawab (PIC), dan rekening pencairan resmi sebelum akses MANAJER diaktifkan.
+            Pusat verifikasi legalitas, identitas penanggung jawab (PIC), dan lokasi tempat wisata sebelum akses MANAJER diaktifkan.
           </p>
         </div>
 
@@ -382,15 +382,12 @@ export function MitraValidationView({
                       {/* Kelengkapan Dokumen */}
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          {(item.registration
-                            ? [
-                                'KTP',
-                                ...(item.registration.documents.nib ? ['NIB'] : []),
-                                'NPWP',
-                                'Hak Kelola',
-                              ]
-                            : ['KTP', 'NIB/SK', 'Bank']
-                          ).map((label) => (
+                          {[
+                            'KTP',
+                            ...(item.registration.documents.nib ? ['NIB'] : []),
+                            'NPWP',
+                            'Hak Kelola',
+                          ].map((label) => (
                             <span
                               key={label}
                               className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 border border-emerald-200/60"
@@ -401,9 +398,7 @@ export function MitraValidationView({
                           ))}
                         </div>
                         <span className="text-[10px] text-slate-400 mt-1 block">
-                          {item.registration
-                            ? `${Object.keys(item.registration.documents).length} dokumen, ${item.registration.photos.length} foto`
-                            : `Rekening: ${item.documents?.bankName}`}
+                          {`${Object.keys(item.registration.documents).length} dokumen, ${item.registration.photos.length} foto`}
                         </span>
                       </td>
 

@@ -174,6 +174,7 @@ export const rolesNavigation: Record<UserRole, RoleNavConfig> = {
           { id: 'admin-tiket-sales', label: 'Penjualan / Pesan', icon: SlantedTicket },
           { id: 'admin-tiket-validate', label: 'Validasi Tiket', icon: ScanLine },
           { id: 'admin-tiket-history', label: 'Riwayat Penjualan', icon: History },
+          { id: 'admin-tiket-calendar', label: 'Kalender Jadwal Mendatang', icon: CalendarDays },
           { id: 'admin-tiket-closeorder', label: 'Rekap & Close Order', icon: Receipt },
         ],
       },

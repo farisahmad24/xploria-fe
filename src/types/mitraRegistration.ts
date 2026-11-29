@@ -36,7 +36,11 @@ export type RegistrationValues = {
   district: string;
   village: string;
   landmark: string;
-  mapsLink: string;
+  /** Tempat yang diklaim dari daftar. Kosong berarti tempat baru. */
+  placeId: string;
+  /** Titik pintu masuk, disimpan sebagai teks. */
+  lat: string;
+  lng: string;
   // Legalitas
   nik: string;
   position: string;
@@ -56,6 +60,8 @@ export type MitraRegistration = Omit<
   'password' | 'confirmPassword' | 'category' | 'operatorType' | 'agreeTruth' | 'agreeData'
 > & {
   id: string;
+  /** Hanya ada pada pengajuan lama; sekarang diganti titik koordinat. */
+  mapsLink?: string;
   /** SHA-256 untuk simulasi login. Pengajuan lama tidak memilikinya. */
   passwordHash?: string;
   status: MitraStatus;

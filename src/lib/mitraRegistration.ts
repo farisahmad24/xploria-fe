@@ -121,7 +121,9 @@ export const emptyRegistration: RegistrationValues = {
   district: '',
   village: '',
   landmark: '',
-  mapsLink: '',
+  placeId: '',
+  lat: '',
+  lng: '',
   nik: '',
   position: '',
   nibNumber: '',
@@ -194,8 +196,7 @@ export function validateStep(step: number, values: RegistrationValues, files: Re
     required('city', 'Pilih kabupaten / kota');
     required('district', 'Kecamatan wajib diisi');
     required('village', 'Desa / kelurahan wajib diisi');
-    if (!values.mapsLink.trim()) errors.mapsLink = 'Tempel link Google Maps lokasi wisata';
-    else if (!isGoogleMapsLink(values.mapsLink)) errors.mapsLink = 'Link harus dari Google Maps (diawali https://)';
+    if (!values.lat || !values.lng) errors.lat = 'Taruh titik pintu masuk di peta';
     if (files.photos.length === 0) errors.photos = 'Unggah minimal 1 foto lokasi';
   }
 
@@ -336,6 +337,7 @@ function toMitraAccount(item: MitraRegistration): MitraAccount {
     district: item.district,
     city: item.city,
     province: item.province,
+    coordinates: item.lat && item.lng ? `${item.lat}, ${item.lng}` : undefined,
     registrationDate: formatRegistrationDate(item.submittedAt),
     status: item.status,
     pic: {

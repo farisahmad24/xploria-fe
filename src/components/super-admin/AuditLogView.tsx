@@ -149,6 +149,18 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
             Pendaftaran Baru
           </span>
         );
+      case 'CHANGE_REQUEST':
+      case 'CHANGE_APPROVE':
+      case 'CHANGE_REJECT':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-700">
+            {actionType === 'CHANGE_REQUEST'
+              ? 'Ajukan Perubahan Data'
+              : actionType === 'CHANGE_APPROVE'
+                ? 'Perubahan Disetujui'
+                : 'Perubahan Ditolak'}
+          </span>
+        );
       default:
         return null;
     }
@@ -184,7 +196,7 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
       `"${log.mitraName}"`,
       log.actionType,
       log.previousStatus || '-',
-      log.newStatus,
+      log.newStatus || '-',
       `"${(log.reason + (log.details ? ' - ' + log.details : '')).replace(/"/g, '""')}"`
     ]);
 
@@ -498,7 +510,7 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
                                 <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
                               </>
                             ) : null}
-                            {renderStatusBadge(log.newStatus)}
+                            {log.newStatus && renderStatusBadge(log.newStatus)}
                           </div>
                         </div>
                       </td>

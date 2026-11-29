@@ -1,6 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, FileText, Trash2, Upload } from 'lucide-react';
 import Alert from '@/components/common/Alert';
+import MapPicker from '@/components/places/MapPicker';
+import PlaceSearch from '@/components/places/PlaceSearch';
+import { formatPoint, placeAvailability, usePlaces } from '@/lib/places';
+import type { Place } from '@/types/place';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import {
   DOCUMENT_FILE_TYPES,
@@ -79,6 +83,28 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const places = usePlaces();
+  // 'search': pilih dari daftar dulu. 'form': isian tempat (klaim atau tempat baru).
+  const [placeMode, setPlaceMode] = useState<'search' | 'form'>(previous ? 'form' : 'search');
+  const claimed = places.find((place) => place.id === values.placeId);
+
+  const fillPlace = (place: Place | null, typedName: string) => {
+    setValues((current) => ({
+      ...current,
+      placeId: place?.id ?? '',
+      destinationName: place?.name ?? typedName,
+      category: place?.category ?? '',
+      city: place?.city ?? '',
+      district: place?.district ?? '',
+      village: place?.village ?? '',
+      address: place?.address ?? '',
+      lat: place?.lat?.toString() ?? '',
+      lng: place?.lng?.toString() ?? '',
+    }));
+    setPlaceMode('form');
+    setErrors({});
+    setFormError('');
+  };
 
   const set = <K extends keyof RegistrationValues>(key: K, value: RegistrationValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -131,6 +157,10 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (step === 1 && placeMode === 'search') {
+      setFormError('Pilih tempat dari daftar atau tambah tempat baru.');
+      return;
+    }
     const nextErrors = validateStep(step, values, files);
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) {
@@ -142,6 +172,10 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
       return;
     }
     if (submitting) return;
+    if (claimed && placeAvailability(claimed, values.email) !== 'tersedia') {
+      setFormError('Tempat yang dipilih sudah diklaim pihak lain. Kembali ke langkah Destinasi dan pilih ulang.');
+      return;
+    }
     setSubmitting(true);
     let saved = null;
     try {
@@ -223,8 +257,26 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
             </div>
           )}
 
-          {step === 1 && (
+          {step === 1 && placeMode === 'search' && (
+            <PlaceSearch places={places} email={values.email} onPick={fillPlace} />
+          )}
+
+          {step === 1 && placeMode === 'form' && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-blue-50/60 px-4 py-3 text-xs text-slate-600 sm:col-span-2">
+                <span>
+                  {claimed ? (
+                    <>
+                      Mengklaim <b>{claimed.name}</b>. Betulkan jika ada data yang keliru.
+                    </>
+                  ) : (
+                    'Tempat baru, belum ada di daftar.'
+                  )}
+                </span>
+                <button type="button" onClick={() => setPlaceMode('search')} className="font-bold text-[#286EF2] hover:underline">
+                  Cari tempat lain
+                </button>
+              </div>
               <Field label="Nama tempat wisata" error={errors.destinationName} wide>
                 <input type="text" {...textProps('destinationName')} />
               </Field>
@@ -275,14 +327,22 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
               <Field label="Patokan" error={errors.landmark} optional wide>
                 <input type="text" placeholder="Misal: 200 m dari balai desa" {...textProps('landmark')} />
               </Field>
-              <Field
-                label="Link Google Maps lokasi wisata"
-                error={errors.mapsLink}
-                hint="Buka Google Maps, cari lokasinya, tekan Bagikan, lalu salin link."
-                wide
-              >
-                <input type="url" inputMode="url" placeholder="https://maps.app.goo.gl/..." {...textProps('mapsLink')} />
-              </Field>
+              <div className="sm:col-span-2">
+                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Titik pintu masuk di peta
+                </span>
+                <MapPicker
+                  lat={values.lat ? Number(values.lat) : null}
+                  lng={values.lng ? Number(values.lng) : null}
+                  region={values.city}
+                  onChange={(lat, lng) => {
+                    setValues((current) => ({ ...current, lat: String(lat), lng: String(lng) }));
+                    setErrors((current) => ({ ...current, lat: undefined }));
+                    setFormError('');
+                  }}
+                />
+                {errors.lat && <p className="mt-1 text-xs font-medium text-rose-600">{errors.lat}</p>}
+              </div>
 
               <div className="sm:col-span-2">
                 <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -397,7 +457,7 @@ export default function MitraRegistrationPage({ previousEmail, onBackToLogin, on
                     ['Jenis pengelola', values.operatorType ? OPERATOR_TYPES[values.operatorType].label : ''],
                     ['Kategori', values.category],
                     ['Lokasi', `${values.city}, ${values.province}`],
-                    ['Link Google Maps', values.mapsLink],
+                    ['Titik lokasi', values.lat ? formatPoint(Number(values.lat), Number(values.lng)) : ''],
                   ].map(([term, detail]) => (
                     <div key={term} className="min-w-0">
                       <dt className="text-slate-400">{term}</dt>

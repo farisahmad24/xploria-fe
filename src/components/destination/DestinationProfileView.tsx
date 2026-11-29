@@ -21,7 +21,13 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import Alert from '@/components/common/Alert';
 import type { ToastFn } from '@/components/common/feedback';
+import HoursEditor from '@/components/places/HoursEditor';
+import OfficialCard from '@/components/destination/OfficialCard';
+import ChangeRequestForm from '@/components/destination/ChangeRequestForm';
+import { VISIT_MINUTES, defaultHours, hoursError } from '@/lib/places';
+import type { ChangeRequest, OfficialData, Place } from '@/types/place';
 import type { DestinationInfo } from '@/types/roles';
 import { formatRupiah } from '@/lib/bookings';
 
@@ -32,6 +38,13 @@ type DestinationProfileViewProps = {
   rating: number;
   totalReviews: number;
   lowestTicketPrice: number;
+  /** Data tempat bersama. null jika akun belum terhubung ke tempat. */
+  place: Place | null;
+  /** Pengajuan perubahan terakhir untuk tempat ini. */
+  change: ChangeRequest | null;
+  canRequestChange: boolean;
+  onSaveVisitInfo: (info: Pick<Place, 'hours' | 'visitMinutes' | 'temporarilyClosed'>) => boolean;
+  onRequestChange: (after: OfficialData, reason: string) => boolean;
   onToast: ToastFn;
 };
 
@@ -41,6 +54,11 @@ export default function DestinationProfileView({
   totalReviews,
   lowestTicketPrice,
   onSave,
+  place,
+  change,
+  canRequestChange,
+  onSaveVisitInfo,
+  onRequestChange,
   onToast,
 }: DestinationProfileViewProps) {
   const [data, setData] = useState<DestinationInfo>(initialData);
@@ -51,6 +69,12 @@ export default function DestinationProfileView({
   const [newRule, setNewRule] = useState('');
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [hours, setHours] = useState(place?.hours ?? null);
+  const [visitMinutes, setVisitMinutes] = useState(
+    place?.visitMinutes ?? VISIT_MINUTES['Pantai & Bahari']
+  );
+  const [temporarilyClosed, setTemporarilyClosed] = useState(place?.temporarilyClosed ?? false);
 
   const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB per file
 
@@ -133,9 +157,37 @@ export default function DestinationProfileView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (place) {
+      const problem = hours ? hoursError(hours) : null;
+      if (problem) {
+        onToast(problem, 'error');
+        return;
+      }
+      if (!onSaveVisitInfo({ hours, visitMinutes, temporarilyClosed })) {
+        onToast('Gagal menyimpan di browser ini.', 'error');
+        return;
+      }
+    }
     onSave({ ...data, rating, totalReviews, lowestTicketPrice: lowestPrice });
     onToast('Seluruh Data Informasi Wisata berhasil diperbarui!');
   };
+
+  if (requesting && place) {
+    return (
+      <ChangeRequestForm
+        place={place}
+        onBack={() => setRequesting(false)}
+        onSubmit={(after, reason) => {
+          const sent = onRequestChange(after, reason);
+          onToast(
+            sent ? 'Pengajuan dikirim. Menunggu persetujuan Super Admin.' : 'Pengajuan gagal dikirim.',
+            sent ? 'success' : 'error'
+          );
+          if (sent) setRequesting(false);
+        }}
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6 animate-fadeIn">
@@ -161,6 +213,20 @@ export default function DestinationProfileView({
           <span>Simpan Perubahan</span>
         </button>
       </div>
+
+      {place ? (
+        <OfficialCard
+          place={place}
+          change={change}
+          canRequestChange={canRequestChange}
+          onRequest={() => {
+            setRequesting(true);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      ) : (
+        <Alert tone="warning">Akun ini belum terhubung ke tempat wisata, jadi data resmi belum bisa ditampilkan.</Alert>
+      )}
 
       {/* ── 1. GAMBAR WISATA (BISA LEBIH DARI 1) ── */}
       <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-card">
@@ -269,73 +335,64 @@ export default function DestinationProfileView({
               <h2 className="text-base font-bold text-slate-900">Informasi Pokok Destinasi</h2>
             </div>
 
-            {/* 2. Nama Tempat */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  2. Nama Tempat (Objek Wisata)
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={data.name}
-                  onChange={(e) => setData({ ...data, name: e.target.value })}
-                  placeholder="Contoh: Pantai Ploria Indah"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Slogan / Tagline Destinasi
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={data.tagline}
-                  onChange={(e) => setData({ ...data, tagline: e.target.value })}
-                  placeholder="Pesona Bahari Tropis & Wisata Keluarga"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
+            {/* Slogan. Nama (2) dan lokasi (3) ada di kartu Data Resmi. */}
+            <div>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Slogan / Tagline Destinasi
+              </label>
+              <input
+                type="text"
+                required
+                value={data.tagline}
+                onChange={(e) => setData({ ...data, tagline: e.target.value })}
+                placeholder="Pesona Bahari Tropis & Wisata Keluarga"
+                className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-blue-100"
+              />
             </div>
 
-            {/* 3. Lokasi & 4. Jam Operasional */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  3. Lokasi &amp; Alamat Lengkap
-                </label>
-                <div className="relative mt-1">
-                  <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    required
-                    value={data.location}
-                    onChange={(e) => setData({ ...data, location: e.target.value })}
-                    placeholder="Jl. Raya Pantai..."
-                    className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-blue-100"
-                  />
+            {/* 4. Jam Operasional per hari, lama kunjungan, tutup sementara */}
+            {place && (
+              <div className="space-y-3">
+                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <Clock className="h-4 w-4 text-slate-400" />
+                  4. Jam Operasional (WIB)
+                </span>
+                {hours ? (
+                  <HoursEditor value={hours} onChange={setHours} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setHours(defaultHours())}
+                    className="rounded-xl border border-dashed border-[#286EF2]/50 px-4 py-2.5 text-xs font-bold text-[#286EF2] hover:bg-blue-50"
+                  >
+                    Isi jam buka per hari
+                  </button>
+                )}
+                <div className="flex flex-wrap items-end gap-4">
+                  <label className="text-xs font-bold text-slate-600">
+                    Lama kunjungan (menit)
+                    <input
+                      type="number"
+                      min={15}
+                      step={15}
+                      required
+                      value={visitMinutes}
+                      onChange={(e) => setVisitMinutes(Number(e.target.value))}
+                      className="mt-1 block w-36 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800"
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 pb-2 text-xs font-semibold text-slate-600">
+                    <input
+                      type="checkbox"
+                      checked={temporarilyClosed}
+                      onChange={(e) => setTemporarilyClosed(e.target.checked)}
+                      className="h-4 w-4 accent-[#286EF2]"
+                    />
+                    Tutup sementara
+                  </label>
                 </div>
               </div>
-
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  4. Jam Operasional
-                </label>
-                <div className="relative mt-1">
-                  <Clock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    required
-                    value={data.openHours}
-                    onChange={(e) => setData({ ...data, openHours: e.target.value })}
-                    placeholder="Setiap Hari: 07:00 - 18:00 WIB"
-                    className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-              </div>
-            </div>
+            )}
 
             {/* 5. Deskripsi */}
             <div>

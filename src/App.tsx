@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import Toast, { useToast } from '@/components/common/Toast';
 import Header from '@/components/dashboard/Header';
@@ -22,7 +22,17 @@ import MitraStatusPage from '@/components/auth/MitraStatusPage';
 import SuperAdminPortal from '@/components/super-admin/SuperAdminPortal';
 import ProfilePage from '@/components/profile/ProfilePage';
 import BugReportPage from '@/components/bug-report/BugReportPage';
-import { endMitraSession, useSessionProfile } from '@/lib/profile';
+import { endMitraSession, readMitraAccountInfo, startMitraSession, useSessionProfile } from '@/lib/profile';
+import { findRegistrationByEmail } from '@/lib/mitraRegistration';
+import {
+  formatLocation,
+  linkApprovedMitra,
+  savePlace,
+  submitChangeRequest,
+  toOfficial,
+  useChangeRequests,
+  useOwnPlace,
+} from '@/lib/places';
 
 import { destinationStore, expenseStore, reviewStore, shareStore, staffStore } from '@/lib/accountData';
 import { buildCategoryStats, buildDashboardStats } from '@/lib/stats';
@@ -86,7 +96,18 @@ function App() {
   const staffList = staffStore.use();
   const expenses = expenseStore.use();
   const revenueShares = shareStore.use();
-  const destinationInfo = destinationStore.use();
+  const storedDestination = destinationStore.use();
+  // Nama dan lokasi mengikuti data resmi tempat, bukan isian profil.
+  const ownPlace = useOwnPlace();
+  const destinationInfo = useMemo(
+    () =>
+      ownPlace
+        ? { ...storedDestination, name: ownPlace.name, location: formatLocation(ownPlace) }
+        : storedDestination,
+    [storedDestination, ownPlace]
+  );
+  const changeRequests = useChangeRequests();
+  const placeChange = changeRequests.find((item) => item.placeId === ownPlace?.id) ?? null;
   const reviews = reviewStore.use();
   const categoryStats = useMemo(
     () => buildCategoryStats(bookings, tickets, categories),
@@ -95,6 +116,18 @@ function App() {
 
   // Profil sesi (default + perubahan dari modal "Profil Saya")
   const sessionProfile = useSessionProfile(currentRole);
+
+  // Mitra yang sudah disetujui harus terhubung ke tempatnya, termasuk persetujuan lama.
+  // Nama destinasi di sesi ikut diperbarui jika perubahan nama sudah disetujui.
+  useEffect(() => {
+    const mitra = currentRole === 'Manajer' ? readMitraAccountInfo() : null;
+    if (!mitra) return;
+    const registration = findRegistrationByEmail(mitra.email);
+    if (registration && !ownPlace) linkApprovedMitra(registration);
+    if (ownPlace && ownPlace.name !== mitra.destinationName) {
+      startMitraSession({ ...mitra, destinationName: ownPlace.name });
+    }
+  }, [currentRole, ownPlace]);
 
   // Handle Login from LoginPage
   const handleLogin = (role: UserRole) => {
@@ -305,7 +338,7 @@ function App() {
                     ? () => handleNavSelect('kasir-dash-calendar')
                     : currentRole === 'Manajer'
                       ? () => handleNavSelect('mo-tiket-calendar')
-                      : undefined
+                      : () => handleNavSelect('admin-tiket-calendar')
                 }
               />
             </div>
@@ -322,7 +355,8 @@ function App() {
     if (
       activeNav === 'kasir-dash-calendar' ||
       activeNav === 'kasir-calendar' ||
-      activeNav === 'mo-tiket-calendar'
+      activeNav === 'mo-tiket-calendar' ||
+      activeNav === 'admin-tiket-calendar'
     ) {
       return <BookingCalendarView bookings={bookings} cashierName={sessionProfile?.userName ?? 'Kasir Loket'} />;
     }
@@ -602,6 +636,22 @@ function App() {
           key={destinationInfo.name}
           initialData={destinationInfo}
           onSave={destinationStore.save}
+          place={ownPlace}
+          change={placeChange}
+          canRequestChange={currentRole === 'Manajer'}
+          onSaveVisitInfo={(info) => (ownPlace ? savePlace({ ...ownPlace, ...info }) : false)}
+          onRequestChange={(after, reason) =>
+            !!ownPlace &&
+            !!sessionProfile &&
+            submitChangeRequest({
+              placeId: ownPlace.id,
+              requesterName: sessionProfile.userName,
+              requesterEmail: sessionProfile.email,
+              before: toOfficial(ownPlace),
+              after,
+              reason,
+            })
+          }
           rating={reviews.length ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10 : 0}
           totalReviews={reviews.length}
           lowestTicketPrice={Math.min(...tickets.filter((t) => t.sellCounter || t.sellOnline).map(ticketPrice), Infinity)}

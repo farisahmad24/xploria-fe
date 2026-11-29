@@ -18,6 +18,8 @@ interface SuperAdminLayoutProps {
   onSelectTab: (tab: SuperAdminTab) => void;
   pendingCount: number;
   openBugCount: number;
+  pendingChangeCount: number;
+  pendingRefundCount: number;
   profile: SessionProfile;
   onOpenProfile: () => void;
   onLogout: () => void;
@@ -29,6 +31,8 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
   onSelectTab,
   pendingCount,
   openBugCount,
+  pendingChangeCount,
+  pendingRefundCount,
   profile,
   onOpenProfile,
   onLogout,
@@ -47,6 +51,8 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
         onSelectTab={onSelectTab}
         pendingCount={pendingCount}
         openBugCount={openBugCount}
+        pendingChangeCount={pendingChangeCount}
+        pendingRefundCount={pendingRefundCount}
         onLogout={onLogout}
         open={menuOpen}
         onClose={() => setMenuOpen(false)}

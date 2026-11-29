@@ -55,7 +55,15 @@ export interface MitraAccount {
   reviewedBy?: string;
 }
 
-export type AuditAction = 'APPROVE' | 'REJECT' | 'SUSPEND' | 'REACTIVATE' | 'REGISTER';
+export type AuditAction =
+  | 'APPROVE'
+  | 'REJECT'
+  | 'SUSPEND'
+  | 'REACTIVATE'
+  | 'REGISTER'
+  | 'CHANGE_REQUEST'
+  | 'CHANGE_APPROVE'
+  | 'CHANGE_REJECT';
 
 export interface AuditLogEntry {
   id: string;
@@ -69,9 +77,18 @@ export interface AuditLogEntry {
   mitraId: string;
   mitraName: string;
   previousStatus?: MitraStatus;
-  newStatus: MitraStatus;
+  /** Kosong untuk entri yang tidak mengubah status mitra (perubahan data tempat). */
+  newStatus?: MitraStatus;
   reason: string;
   details?: string;
 }
 
-export type SuperAdminTab = 'validasi-mitra' | 'aktivasi-online' | 'audit-log' | 'laporan-bug' | 'profil';
+export type SuperAdminTab =
+  | 'validasi-mitra'
+  | 'tempat-wisata'
+  | 'perubahan-data'
+  | 'aktivasi-online'
+  | 'refund'
+  | 'audit-log'
+  | 'laporan-bug'
+  | 'profil';

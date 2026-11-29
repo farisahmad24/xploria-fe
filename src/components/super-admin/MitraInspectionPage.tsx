@@ -43,7 +43,7 @@ const REGISTRATION_REJECTION_REASONS = [
   'Dokumen wajib belum lengkap atau tidak sesuai',
   'Data KTP tidak sesuai dengan penanggung jawab',
   'Bukti hak kelola lokasi tidak memadai',
-  'Link Google Maps tidak sesuai dengan lokasi wisata',
+  'Titik lokasi di peta tidak sesuai dengan tempat wisata',
 ];
 
 const STATUS_BADGE = {
@@ -96,7 +96,7 @@ export function MitraInspectionPage({
         },
         {
           title: '3. Lokasi & Hak Kelola Sesuai',
-          detail: 'Bukti hak kelola sah dan link Google Maps menunjuk lokasi wisata yang benar.',
+          detail: 'Bukti hak kelola sah dan titik di peta menunjuk lokasi wisata yang benar.',
         },
       ]
     : [

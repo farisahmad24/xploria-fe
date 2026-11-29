@@ -1,5 +1,8 @@
 import { ExternalLink, FileText } from 'lucide-react';
+import MapPicker from '@/components/places/MapPicker';
+import OfficialDiff from '@/components/places/OfficialDiff';
 import { DOCUMENT_INFO, OPERATOR_TYPES, isGoogleMapsLink } from '@/lib/mitraRegistration';
+import { osmLink, toOfficial, usePlaces } from '@/lib/places';
 import type { DocumentKey, FileMeta, MitraRegistration } from '@/types/mitraRegistration';
 
 const formatSize = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -23,6 +26,13 @@ export default function RegistrationDetails({ registration }: { registration: Mi
 
   // Dicek ulang sebelum dijadikan tautan, karena data tersimpan bisa diubah dari browser.
   const mapsLink = registration.mapsLink?.trim() ?? '';
+  const lat = Number(registration.lat);
+  const lng = Number(registration.lng);
+  const hasPoint = !!registration.lat && !!registration.lng && Number.isFinite(lat) && Number.isFinite(lng);
+
+  const claimed = usePlaces().find((place) => place.id === registration.placeId);
+  // Setelah disetujui, data tempat sudah sama dengan pengajuan sehingga perbandingan tidak perlu.
+  const showClaim = claimed && claimed.managerAccount !== registration.email;
 
   return (
     <div className="space-y-3">
@@ -36,7 +46,20 @@ export default function RegistrationDetails({ registration }: { registration: Mi
             </div>
           ))}
         </dl>
-        {isGoogleMapsLink(mapsLink) ? (
+        {hasPoint ? (
+          <div className="mt-3">
+            <MapPicker lat={lat} lng={lng} />
+            <a
+              href={osmLink(lat, lng)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#286EF2] px-3 py-2 text-xs font-bold text-white hover:bg-blue-600"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Buka di OpenStreetMap
+            </a>
+          </div>
+        ) : isGoogleMapsLink(mapsLink) ? (
           <a
             href={mapsLink}
             target="_blank"
@@ -47,9 +70,33 @@ export default function RegistrationDetails({ registration }: { registration: Mi
             Buka lokasi di Google Maps
           </a>
         ) : (
-          <p className="mt-3 text-xs font-semibold text-rose-600">Link Google Maps tidak tersedia atau tidak valid.</p>
+          <p className="mt-3 text-xs font-semibold text-rose-600">Titik lokasi tidak tersedia.</p>
         )}
       </div>
+
+      {showClaim && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Klaim Tempat: {claimed.name}</h3>
+          <p className="mb-2 mt-1 text-[11px] text-slate-500">
+            Koreksi dari pengaju akan menggantikan data daftar bila disetujui.
+          </p>
+          <OfficialDiff
+            before={toOfficial(claimed)}
+            after={{
+              name: registration.destinationName,
+              category: registration.category,
+              city: registration.city,
+              district: registration.district,
+              village: registration.village,
+              address: registration.address,
+              lat: hasPoint ? lat : claimed.lat,
+              lng: hasPoint ? lng : claimed.lng,
+            }}
+            beforeLabel="Di daftar"
+            afterLabel="Dari pengaju"
+          />
+        </div>
+      )}
 
       <div className="rounded-2xl border border-slate-200 p-4">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Berkas Terlampir</h3>

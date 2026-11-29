@@ -5,6 +5,9 @@ import {
   History,
   Landmark,
   LogOut,
+  MapPin,
+  PencilLine,
+  Undo2,
   User,
   X,
 } from 'lucide-react';
@@ -16,6 +19,8 @@ interface SuperAdminSidebarProps {
   onSelectTab: (tab: SuperAdminTab) => void;
   pendingCount: number;
   openBugCount: number;
+  pendingChangeCount: number;
+  pendingRefundCount: number;
   onLogout: () => void;
   open: boolean;
   onClose: () => void;
@@ -35,6 +40,8 @@ export const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
   onSelectTab,
   pendingCount,
   openBugCount,
+  pendingChangeCount,
+  pendingRefundCount,
   onLogout,
   open,
   onClose,
@@ -48,9 +55,26 @@ export const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
       badge: pendingCount > 0 ? pendingCount : undefined,
     },
     {
+      id: 'tempat-wisata',
+      label: 'Tempat Wisata',
+      Icon: MapPin,
+    },
+    {
+      id: 'perubahan-data',
+      label: 'Perubahan Data',
+      Icon: PencilLine,
+      badge: pendingChangeCount > 0 ? pendingChangeCount : undefined,
+    },
+    {
       id: 'aktivasi-online',
       label: 'Aktivasi Online',
       Icon: Landmark,
+    },
+    {
+      id: 'refund',
+      label: 'Refund Manual',
+      Icon: Undo2,
+      badge: pendingRefundCount > 0 ? pendingRefundCount : undefined,
     },
     {
       id: 'laporan-bug',

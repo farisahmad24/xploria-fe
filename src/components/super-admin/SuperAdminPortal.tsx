@@ -19,6 +19,12 @@ import ProfilePage from '@/components/profile/ProfilePage';
 import { useBugReports } from '@/lib/bugReports';
 import { useSessionProfile } from '@/lib/profile';
 import OnlineActivationsView from '@/components/super-admin/OnlineActivationsView';
+import PlacesView from '@/components/super-admin/PlacesView';
+import ChangeRequestsView from '@/components/super-admin/ChangeRequestsView';
+import RefundsView from '@/components/super-admin/RefundsView';
+import { linkApprovedMitra, reviewChangeRequest, useChangeRequests } from '@/lib/places';
+import { useRefunds } from '@/lib/refunds';
+import type { ChangeRequest } from '@/types/place';
 
 interface SuperAdminPortalProps {
   onLogout: () => void;
@@ -50,6 +56,8 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   // Laporan bug yang belum selesai (Menunggu + Diproses)
   const bugReports = useBugReports();
   const openBugCount = bugReports.filter((r) => r.status !== 'done').length;
+  const pendingChangeCount = useChangeRequests().filter((r) => r.status === 'pending').length;
+  const pendingRefundCount = useRefunds().filter((r) => r.status === 'pending').length;
 
   // Current logged in Super Admin identity (dari profil tersimpan)
   const sessionProfile = useSessionProfile('superadmin');
@@ -95,6 +103,11 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   ) => {
     const target = mitraList.find((m) => m.id === mitraId);
     if (!target) return;
+    // Mitra yang disetujui langsung terhubung ke tempatnya.
+    if (actionType === 'APPROVE' && target.registration && !linkApprovedMitra(target.registration)) {
+      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.', 'error');
+      return;
+    }
 
     const saved = saveReview(mitraId, {
       ...review,
@@ -153,6 +166,28 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
       (name) => `Akun mitra "${name}" berhasil dipulihkan & aktif kembali.`
     );
 
+  // Keputusan atas pengajuan perubahan data resmi tempat
+  const handleChangeDecision = (request: ChangeRequest, status: 'approved' | 'rejected', note: string) => {
+    if (!reviewChangeRequest(request.id, status, note)) {
+      showToast('Pengajuan gagal diproses.', 'error');
+      return;
+    }
+    const approved = status === 'approved';
+    addAuditLogEntry({
+      id: `LOG-${Date.now().toString().slice(-6)}`,
+      timestamp: new Date().toISOString(),
+      executorId: currentAdmin.id,
+      executorName: currentAdmin.name,
+      executorEmail: currentAdmin.email,
+      actionType: approved ? 'CHANGE_APPROVE' : 'CHANGE_REJECT',
+      mitraId: request.placeId,
+      mitraName: request.before.name,
+      reason: approved ? 'Perubahan data tempat disetujui' : `Perubahan data ditolak: ${note}`,
+      details: `Pengajuan ${request.id} oleh ${request.requesterName}. Alasan pengaju: ${request.reason}`,
+    });
+    showToast(`Perubahan data "${request.before.name}" ${approved ? 'disetujui' : 'ditolak'}.`);
+  };
+
   // Aksi 5: Simulasi Pendaftaran Mitra Baru
   const handleAddMitra = (newMitra: MitraAccount) => {
     if (!addSimulatedMitra(newMitra)) {
@@ -175,6 +210,8 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
       onSelectTab={selectTab}
       pendingCount={pendingCount}
       openBugCount={openBugCount}
+      pendingChangeCount={pendingChangeCount}
+      pendingRefundCount={pendingRefundCount}
       profile={sessionProfile}
       onOpenProfile={() => selectTab('profil')}
       onLogout={onLogout}
@@ -202,6 +239,10 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
           )}
         </>
       )}
+
+      {activeTab === 'tempat-wisata' && <PlacesView mitraList={mitraList} onToast={showToast} />}
+      {activeTab === 'perubahan-data' && <ChangeRequestsView onDecide={handleChangeDecision} />}
+      {activeTab === 'refund' && <RefundsView adminName={currentAdmin.name} onToast={showToast} />}
 
       {/* Verifikasi rekening penjualan online */}
       {activeTab === 'aktivasi-online' && <OnlineActivationsView onToast={showToast} />}

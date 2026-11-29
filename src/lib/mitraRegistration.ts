@@ -315,10 +315,6 @@ export function saveReview(mitraId: string, review: MitraReview): boolean {
   return writeStored(REVIEW_KEY, { ...readReviews(), [mitraId]: review });
 }
 
-export function addSimulatedRegistration(registration: MitraRegistration): boolean {
-  return writeStored(STORAGE_KEY, [registration, ...getStoredRegistrations()]);
-}
-
 export function addAuditLogEntry(entry: AuditLogEntry): boolean {
   return writeStored(AUDIT_KEY, [entry, ...readStored(AUDIT_KEY, initialAuditLogs)]);
 }
@@ -333,7 +329,7 @@ function formatRegistrationDate(iso: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())} WIB`;
 }
 
-export function toMitraAccount(item: MitraRegistration): MitraAccount {
+function toMitraAccount(item: MitraRegistration): MitraAccount {
   return {
     id: item.id,
     destinationName: item.destinationName,

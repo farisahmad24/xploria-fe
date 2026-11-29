@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
   addAuditLogEntry,
-  addSimulatedRegistration,
-  toMitraAccount,
   saveReview,
   useAuditLogs,
   useMitraList,
@@ -13,7 +11,6 @@ import { SuperAdminLayout } from './SuperAdminLayout';
 import { MitraValidationView } from './MitraValidationView';
 import { AuditLogView } from './AuditLogView';
 import { MitraInspectionPage } from './MitraInspectionPage';
-import { NewMitraModal } from './NewMitraModal';
 import Toast, { useToast } from '@/components/common/Toast';
 import BugReportsAdminView from '@/components/bug-report/BugReportsAdminView';
 import ProfilePage from '@/components/profile/ProfilePage';
@@ -26,7 +23,6 @@ import RefundsView from '@/components/super-admin/RefundsView';
 import { linkApprovedMitra, reviewChangeRequest, useChangeRequests } from '@/lib/places';
 import { useRefunds } from '@/lib/refunds';
 import type { ChangeRequest } from '@/types/place';
-import type { MitraRegistration } from '@/types/mitraRegistration';
 
 interface SuperAdminPortalProps {
   onLogout: () => void;
@@ -38,7 +34,6 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
   const auditLogs = useAuditLogs();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedMitra = mitraList.find((m) => m.id === selectedId) ?? null;
-  const [isNewMitraModalOpen, setIsNewMitraModalOpen] = useState(false);
   const { toast, showToast } = useToast();
 
   // Pindah menu selalu menutup halaman pemeriksaan
@@ -190,23 +185,6 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
     showToast(`Perubahan data "${request.before.name}" ${approved ? 'disetujui' : 'ditolak'}.`);
   };
 
-  // Aksi 5: Simulasi Pendaftaran Mitra Baru
-  const handleAddMitra = (registration: MitraRegistration) => {
-    if (!addSimulatedRegistration(registration)) {
-      showToast('Gagal menyimpan. Penyimpanan browser penuh atau diblokir.', 'error');
-      return;
-    }
-    const newMitra = toMitraAccount(registration);
-    addAuditLog(
-      'REGISTER',
-      newMitra,
-      undefined,
-      'PENDING',
-      'Pendaftaran Calon Mitra Wisata Baru',
-      `Manajer ${newMitra.pic.fullName} mendaftarkan ${newMitra.destinationName} ke dalam antrean verifikasi legalitas.`
-    );
-  };
-
   return (
     <SuperAdminLayout
       activeTab={activeTab}
@@ -231,7 +209,6 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
             <MitraValidationView
               mitraList={mitraList}
               onInspectMitra={inspectMitra}
-              onOpenSimulationModal={() => setIsNewMitraModalOpen(true)}
             />
           </div>
           {selectedMitra && (
@@ -263,13 +240,6 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
 
       {/* Tampilan 4: Profil Saya */}
       {activeTab === 'profil' && <ProfilePage role="superadmin" onToast={showToast} />}
-
-      {/* Modal Simulasi Pendaftaran Mitra Baru */}
-      <NewMitraModal
-        isOpen={isNewMitraModalOpen}
-        onClose={() => setIsNewMitraModalOpen(false)}
-        onSubmit={handleAddMitra}
-      />
 
       {/* Toast Notification */}
       <Toast toast={toast} />

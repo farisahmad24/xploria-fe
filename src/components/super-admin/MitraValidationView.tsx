@@ -12,7 +12,6 @@ import {
   Layers,
   MapPin,
   Phone,
-  Plus,
   Power,
   RefreshCw,
   Search,
@@ -27,17 +26,12 @@ import type { MitraAccount, MitraCategory, MitraStatus } from '@/types/superAdmi
 export interface MitraValidationViewProps {
   mitraList: MitraAccount[];
   onInspectMitra: (mitra: MitraAccount) => void;
-  onOpenNewMitraModal?: () => void;
-  onOpenSimulationModal?: () => void;
 }
 
 export function MitraValidationView({
   mitraList,
   onInspectMitra,
-  onOpenNewMitraModal,
-  onOpenSimulationModal,
 }: MitraValidationViewProps) {
-  const handleOpenModal = onOpenSimulationModal || onOpenNewMitraModal || (() => { });
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<MitraStatus | 'ALL'>('ALL');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -89,18 +83,6 @@ export function MitraValidationView({
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
             Pusat verifikasi legalitas, identitas penanggung jawab (PIC), dan lokasi tempat wisata sebelum akses MANAJER diaktifkan.
           </p>
-        </div>
-
-        {/* Action Button: Simulation */}
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleOpenModal}
-            className="flex items-center gap-2 rounded-2xl bg-[#286EF2] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-blue-500/25 hover:bg-blue-600 transition-all hover:scale-[1.02]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Simulasi Pendaftaran Baru</span>
-          </button>
         </div>
       </div>
 

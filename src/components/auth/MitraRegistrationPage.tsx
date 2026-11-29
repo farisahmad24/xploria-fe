@@ -11,15 +11,20 @@ import {
   PHOTO_FILE_TYPES,
   PROVINCE,
   emptyRegistration,
+  findRegistrationByEmail,
   getDocumentList,
+  getReview,
   submitRegistration,
   validateFile,
   validateStep,
+  valuesFromRegistration,
   type RegistrationErrors,
 } from '@/lib/mitraRegistration';
 import type { DocumentKey, RegistrationFiles, RegistrationValues } from '@/types/mitraRegistration';
 
 type Props = {
+  /** Diisi saat ajukan ulang. */
+  previousEmail?: string;
   onBackToLogin: () => void;
   onSubmitted: (email: string) => void;
 };
@@ -62,9 +67,13 @@ function Field({
   );
 }
 
-export default function MitraRegistrationPage({ onBackToLogin, onSubmitted }: Props) {
+export default function MitraRegistrationPage({ previousEmail, onBackToLogin, onSubmitted }: Props) {
+  const [previous] = useState(() => (previousEmail ? findRegistrationByEmail(previousEmail) : undefined));
+  const review = previous ? getReview(previous) : null;
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState<RegistrationValues>(emptyRegistration);
+  const [values, setValues] = useState<RegistrationValues>(() =>
+    previous ? valuesFromRegistration(previous) : emptyRegistration
+  );
   const [files, setFiles] = useState<RegistrationFiles>({ documents: {}, photos: [] });
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [formError, setFormError] = useState('');
@@ -167,6 +176,15 @@ export default function MitraRegistrationPage({ onBackToLogin, onSubmitted }: Pr
         <p className="mt-1 text-sm text-slate-500">
           Untuk pengelola usaha di sektor pariwisata. Akses dasbor diberikan setelah data divalidasi Super Admin Xploria.
         </p>
+
+        {previous && (
+          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-slate-700">
+            <p className="font-bold text-amber-900">Pengajuan ulang. Data sebelumnya sudah terisi.</p>
+            {review?.rejectionReason && <p className="mt-1">Alasan penolakan: {review.rejectionReason}</p>}
+            {review?.rejectionNote && <p className="mt-1">Catatan: {review.rejectionNote}</p>}
+            <p className="mt-1">Password, dokumen, dan foto perlu diisi lagi.</p>
+          </div>
+        )}
 
         <ol className="mt-6 grid grid-cols-3 gap-2">
           {STEPS.map((label, index) => (

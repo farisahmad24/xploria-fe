@@ -335,16 +335,31 @@ export default function ProfilePage({ role, onToast }: ProfilePageProps) {
                   />
                 </Field>
                 <div className="sm:col-span-2">
-                  <Field label="Email" error={profileErrors.email}>
+                  <Field
+                    label="Email"
+                    error={profileErrors.email}
+                    hint={session.destinationName ? 'Email pengajuan mitra tidak bisa diubah.' : undefined}
+                  >
                     <input
                       type="email"
                       value={form.email}
                       onChange={(e) => updateField('email', e.target.value)}
-                      className={inputClass(!!profileErrors.email)}
+                      readOnly={!!session.destinationName}
+                      className={`${inputClass(!!profileErrors.email)} ${
+                        session.destinationName ? 'cursor-not-allowed bg-slate-50 text-slate-500' : ''
+                      }`}
                       autoComplete="email"
                     />
                   </Field>
                 </div>
+                {session.destinationName && (
+                  <div className="sm:col-span-2">
+                    <span className="mb-1.5 block text-xs font-bold text-slate-700">Tempat Wisata</span>
+                    <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-600">
+                      {session.destinationName}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Jabatan / role: read-only */}

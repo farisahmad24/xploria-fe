@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Building2,
   Check,
-  CheckCircle2,
   Eye,
   FileCheck2,
   Mail,
@@ -375,6 +374,7 @@ export function MitraInspectionPage({
 
         <div className="space-y-4 xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto">
           {/* Section 3: Checklist Kepatuhan Wajib (3 Poin) */}
+          {mitra.status !== 'REJECTED' && (
           <div className="rounded-2xl border-2 border-blue-200 bg-blue-50/50 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -415,6 +415,7 @@ export function MitraInspectionPage({
               })}
             </div>
           </div>
+          )}
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             {mitra.status === 'PENDING' && (
@@ -477,23 +478,9 @@ export function MitraInspectionPage({
             )}
 
             {mitra.status === 'REJECTED' && (
-              <div className="flex flex-col gap-3">
-                <div className="text-xs text-slate-500">
-                  Pendaftaran ditolak pada {mitra.reviewedAt || 'hari sebelumnya'}.
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCheckKtp(true);
-                    setCheckNib(true);
-                    setCheckBank(true);
-                    onApprove(mitra.id);
-                  }}
-                  className="rounded-xl bg-[#286EF2] px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-600 transition flex items-center gap-1.5 shadow"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Verifikasi Ulang & Aktifkan</span>
-                </button>
+              <div className="text-xs text-slate-500">
+                <p>Pendaftaran ditolak pada {mitra.reviewedAt || 'hari sebelumnya'}.</p>
+                <p className="mt-1 font-bold text-slate-700">Menunggu mitra mengajukan ulang.</p>
               </div>
             )}
           </div>

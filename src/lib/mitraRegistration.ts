@@ -130,6 +130,19 @@ export const emptyRegistration: RegistrationValues = {
   agreeData: false,
 };
 
+/** Isian form dari pengajuan sebelumnya. Password, berkas, dan persetujuan tidak ikut. */
+export function valuesFromRegistration(item: MitraRegistration): RegistrationValues {
+  const values: Record<string, string | boolean> = { ...emptyRegistration };
+  const saved = item as unknown as Record<string, unknown>;
+  for (const key of Object.keys(emptyRegistration)) {
+    const value = saved[key];
+    if (typeof value === 'string') values[key] = value;
+  }
+  values.province = PROVINCE;
+  if (!LAMPUNG_REGIONS.includes(String(values.city))) values.city = '';
+  return values as unknown as RegistrationValues;
+}
+
 export type RegistrationErrors = Partial<
   Record<keyof RegistrationValues | `doc_${DocumentKey}` | 'photos', string>
 >;
@@ -246,8 +259,27 @@ export async function submitRegistration(
     photos: files.photos.map(toMeta),
   };
 
+  const previous = findRegistrationByEmail(registration.email);
+  const previousStatus = previous ? getReview(previous).status : undefined;
   const others = getRegistrations().filter((item) => item.email !== registration.email);
-  return writeStored(STORAGE_KEY, [registration, ...others]) ? registration : null;
+  if (!writeStored(STORAGE_KEY, [registration, ...others])) return null;
+
+  addAuditLogEntry({
+    id: `LOG-${String(now.getTime()).slice(-6)}`,
+    timestamp: registration.submittedAt,
+    executorId: registration.id,
+    executorName: registration.fullName,
+    executorEmail: registration.email,
+    executorRole: 'Calon Mitra',
+    actionType: 'REGISTER',
+    mitraId: registration.id,
+    mitraName: registration.destinationName,
+    previousStatus,
+    newStatus: 'PENDING',
+    reason: previous ? 'Pengajuan Ulang Mitra' : 'Pengajuan Mitra Baru',
+    details: previous ? `Menggantikan pengajuan sebelumnya (${previous.id}).` : undefined,
+  });
+  return registration;
 }
 
 // ─── Keputusan Super Admin (simulasi di browser yang sama) ────────────────

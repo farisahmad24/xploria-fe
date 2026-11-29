@@ -63,6 +63,8 @@ export interface AuditLogEntry {
   executorId: string;
   executorName: string;
   executorEmail: string;
+  /** Kosong berarti Super Admin. */
+  executorRole?: string;
   actionType: AuditAction;
   mitraId: string;
   mitraName: string;

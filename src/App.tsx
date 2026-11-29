@@ -20,7 +20,7 @@ import MitraStatusPage from '@/components/auth/MitraStatusPage';
 import SuperAdminPortal from '@/components/super-admin/SuperAdminPortal';
 import ProfilePage from '@/components/profile/ProfilePage';
 import BugReportPage from '@/components/bug-report/BugReportPage';
-import { useSessionProfile } from '@/lib/profile';
+import { endMitraSession, useSessionProfile } from '@/lib/profile';
 
 import { statItems, type StatItem } from '@/data/dashboardData';
 import { seedBookings } from '@/data/seedBookings';
@@ -74,9 +74,10 @@ function App() {
   });
 
   // Tampilan sebelum login: halaman masuk, form pengajuan mitra, atau status pengajuan
-  const [authView, setAuthView] = useState<{ page: 'login' | 'register' } | { page: 'status'; email: string }>({
-    page: 'login',
-  });
+  // `email` pada 'register' diisi saat ajukan ulang, agar form terisi data sebelumnya.
+  const [authView, setAuthView] = useState<
+    { page: 'login' } | { page: 'register'; email?: string } | { page: 'status'; email: string }
+  >({ page: 'login' });
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -119,6 +120,7 @@ function App() {
   // Handle Logout to return to LoginPage
   const handleLogout = () => {
     localStorage.removeItem(ROLE_STORAGE_KEY);
+    endMitraSession();
     setCurrentRole(null);
     setActiveNav('');
     showToast('Anda telah logout dari sesi.');
@@ -227,13 +229,13 @@ function App() {
           />
         )}
         {authView.page === 'register' && (
-          <MitraRegistrationPage onBackToLogin={showLogin} onSubmitted={showStatus} />
+          <MitraRegistrationPage previousEmail={authView.email} onBackToLogin={showLogin} onSubmitted={showStatus} />
         )}
         {authView.page === 'status' && (
           <MitraStatusPage
             email={authView.email}
             onBackToLogin={showLogin}
-            onResubmit={() => setAuthView({ page: 'register' })}
+            onResubmit={() => setAuthView({ page: 'register', email: authView.email })}
           />
         )}
         {toast && (

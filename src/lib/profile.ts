@@ -20,7 +20,42 @@ const DEFAULT_ACCOUNT: Record<UserRole, { username: string; email: string }> = {
   superadmin: { username: 'superadmin', email: 'superadmin@xploria.com' },
 };
 
-const profileKey = (role: UserRole) => `${PROFILE_KEY_PREFIX}${role}`;
+const demoProfileKey = (role: UserRole) => `${PROFILE_KEY_PREFIX}${role}`;
+const mitraProfileKey = (email: string) => `${PROFILE_KEY_PREFIX}mitra_${email}`;
+
+// ─── Sesi mitra ───────────────────────────────────────────────────────────
+// Mitra yang disetujui memakai role Manajer, tetapi identitas dan profilnya terpisah dari akun contoh.
+
+const MITRA_SESSION_KEY = 'ePloria_mitra_session';
+
+export type MitraSession = {
+  email: string;
+  fullName: string;
+  phone: string;
+  destinationName: string;
+  passwordHash: string;
+};
+
+export const startMitraSession = (session: MitraSession) => writeStored(MITRA_SESSION_KEY, session);
+export const endMitraSession = () => writeStored(MITRA_SESSION_KEY, null);
+
+const readMitraSession = (role: UserRole) =>
+  role === 'Manajer' ? readStored<MitraSession | null>(MITRA_SESSION_KEY, null) : null;
+
+/** Hash password mitra yang sudah diganti lewat "Profil Saya", atau null. */
+export const getChangedMitraPasswordHash = (email: string) =>
+  readStored<StoredProfile | null>(mitraProfileKey(email), null)?.passwordHash ?? null;
+
+/** Username harus lolos validateProfileForm. */
+const toUsername = (email: string) => {
+  const name = email.split('@')[0].toLowerCase().replace(/[^a-z0-9._]/g, '');
+  return (name.length >= 4 ? name : `mitra.${name}`).slice(0, 20);
+};
+
+const profileKey = (role: UserRole) => {
+  const mitra = readMitraSession(role);
+  return mitra ? mitraProfileKey(mitra.email) : demoProfileKey(role);
+};
 
 // ─── Penyimpanan ──────────────────────────────────────────────────────────
 
@@ -31,13 +66,12 @@ export function getStoredProfile(role: UserRole): StoredProfile | null {
 /** Menggabungkan patch ke profil tersimpan. Mengembalikan false jika penyimpanan gagal. */
 export function saveStoredProfile(role: UserRole, patch: Partial<StoredProfile>): boolean {
   const current = getStoredProfile(role);
-  const base = roleProfiles[role];
-  const account = DEFAULT_ACCOUNT[role];
+  const defaults = buildSessionProfile(role, null, readMitraSession(role));
   const next: StoredProfile = {
-    fullName: base.userName,
-    username: account.username,
-    email: account.email,
-    phone: '',
+    fullName: defaults.userName,
+    username: defaults.username,
+    email: defaults.email,
+    phone: defaults.phone,
     avatarDataUrl: null,
     passwordHash: null,
     ...current,
@@ -48,20 +82,27 @@ export function saveStoredProfile(role: UserRole, patch: Partial<StoredProfile>)
 }
 
 /** Gabungan data default role dengan override tersimpan. */
-export function buildSessionProfile(role: UserRole, stored: StoredProfile | null): SessionProfile {
+export function buildSessionProfile(
+  role: UserRole,
+  stored: StoredProfile | null,
+  mitra: MitraSession | null = null
+): SessionProfile {
   const base = roleProfiles[role];
-  const account = DEFAULT_ACCOUNT[role];
-  const userName = stored?.fullName || base.userName;
+  const account = mitra
+    ? { username: toUsername(mitra.email), email: mitra.email }
+    : DEFAULT_ACCOUNT[role];
+  const userName = stored?.fullName || mitra?.fullName || base.userName;
   return {
     role,
     userName,
     username: stored?.username || account.username,
     email: stored?.email || account.email,
-    phone: stored?.phone ?? '',
+    phone: stored?.phone ?? mitra?.phone ?? '',
     avatarDataUrl: stored?.avatarDataUrl ?? null,
     avatarText: userName === base.userName ? base.avatarText : getInitials(userName),
     title: base.title,
     userRoleName: base.userRoleName,
+    destinationName: mitra?.destinationName,
   };
 }
 
@@ -69,14 +110,22 @@ export function buildSessionProfile(role: UserRole, stored: StoredProfile | null
 export function findRoleByEmail(email: string): UserRole | null {
   const target = email.trim().toLowerCase();
   const roles = Object.keys(DEFAULT_ACCOUNT) as UserRole[];
-  return roles.find((role) => buildSessionProfile(role, getStoredProfile(role)).email.toLowerCase() === target) ?? null;
+  // Hanya akun contoh; sesi mitra tidak boleh ikut memengaruhi.
+  return (
+    roles.find((role) => {
+      const stored = readStored<StoredProfile | null>(demoProfileKey(role), null);
+      return buildSessionProfile(role, stored).email.toLowerCase() === target;
+    }) ?? null
+  );
 }
 
 export function useSessionProfile(role: UserRole): SessionProfile;
 export function useSessionProfile(role: UserRole | null): SessionProfile | null;
 export function useSessionProfile(role: UserRole | null): SessionProfile | null {
+  const session = useStoredValue<MitraSession | null>(MITRA_SESSION_KEY, null);
+  const mitra = role === 'Manajer' ? session : null;
   const stored = useStoredValue<StoredProfile | null>(role ? profileKey(role) : NO_ROLE_KEY, null);
-  return useMemo(() => (role ? buildSessionProfile(role, stored) : null), [role, stored]);
+  return useMemo(() => (role ? buildSessionProfile(role, stored, mitra) : null), [role, stored, mitra]);
 }
 
 // ─── Password ─────────────────────────────────────────────────────────────
@@ -92,7 +141,8 @@ export async function hashPassword(text: string): Promise<string> {
 
 export async function verifyPassword(role: UserRole, input: string): Promise<boolean> {
   const stored = getStoredProfile(role);
-  const expected = stored?.passwordHash ?? (await hashPassword(DEFAULT_PASSWORD));
+  const expected =
+    stored?.passwordHash ?? readMitraSession(role)?.passwordHash ?? (await hashPassword(DEFAULT_PASSWORD));
   return (await hashPassword(input)) === expected;
 }
 

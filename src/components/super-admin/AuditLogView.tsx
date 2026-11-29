@@ -331,7 +331,7 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Cari nama destinasi wisata, eksekutor Super Admin, atau alasan..."
+            placeholder="Cari nama destinasi wisata, nama pelaku, atau alasan..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20 focus:border-[#286EF2]"
@@ -410,7 +410,7 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 <th className="py-3.5 px-4">Waktu & Tanggal</th>
-                <th className="py-3.5 px-4">Super Admin Eksekutor</th>
+                <th className="py-3.5 px-4">Pelaku</th>
                 <th className="py-3.5 px-4">Destinasi Mitra</th>
                 <th className="py-3.5 px-4">Aksi & Perubahan Status</th>
                 <th className="py-3.5 px-4">Alasan & Catatan Resmi</th>
@@ -462,10 +462,10 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
                           <div>
                             <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                               {log.executorName}
-                              <ShieldCheck className="w-3 h-3 text-blue-600" />
+                              {!log.executorRole && <ShieldCheck className="w-3 h-3 text-blue-600" />}
                             </div>
                             <div className="text-[11px] text-slate-500">{log.executorEmail}</div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">Role: Super Admin</div>
+                            <div className="text-[10px] text-slate-400 mt-0.5">Role: {log.executorRole ?? 'Super Admin'}</div>
                           </div>
                         </div>
                       </td>

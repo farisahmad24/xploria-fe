@@ -418,7 +418,10 @@ export default function Header({
               <ProfileAvatar initials={profile.avatarText} imageUrl={profile.avatarDataUrl} />
               <div className="hidden text-left leading-tight sm:block">
                 <p className="text-xs font-bold text-ocean-950">{profile.userName}</p>
-                <p className="text-[11px] font-medium text-ocean-600">{profile.title}</p>
+                <p className="max-w-[200px] truncate text-[11px] font-medium text-ocean-600">
+                  {profile.title}
+                  {profile.destinationName && ` • ${profile.destinationName}`}
+                </p>
               </div>
               <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
             </button>
@@ -428,6 +431,9 @@ export default function Header({
                 <div className="border-b border-slate-100 px-3 py-2.5">
                   <p className="text-xs font-bold text-slate-900">{profile.userName}</p>
                   <p className="text-[11px] text-slate-500">{profile.userRoleName}</p>
+                  {profile.destinationName && (
+                    <p className="break-words text-[11px] font-semibold text-slate-700">{profile.destinationName}</p>
+                  )}
                 </div>
                 <div className="space-y-0.5 pt-1.5">
                   <button

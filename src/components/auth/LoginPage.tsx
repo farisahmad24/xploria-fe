@@ -2,7 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import { findRegistrationByEmail, getReview } from '@/lib/mitraRegistration';
-import { findRoleByEmail, hashPassword, verifyPassword } from '@/lib/profile';
+import {
+  endMitraSession,
+  findRoleByEmail,
+  getChangedMitraPasswordHash,
+  hashPassword,
+  startMitraSession,
+  verifyPassword,
+} from '@/lib/profile';
 import type { UserRole } from '@/types/roles';
 
 type LoginPageProps = {
@@ -23,6 +30,7 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus }: LoginPa
 
   /** Mengembalikan pesan galat, atau '' jika berhasil masuk. Simulasi: belum ada backend. */
   const signIn = async (): Promise<string> => {
+    endMitraSession();
     const role = findRoleByEmail(email);
     if (role) {
       if (!(await verifyPassword(role, password))) return WRONG_CREDENTIALS;
@@ -35,10 +43,21 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus }: LoginPa
     if (!registration.passwordHash) {
       return 'Pengajuan ini dibuat sebelum password disimpan. Silakan ajukan ulang.';
     }
-    if ((await hashPassword(password)) !== registration.passwordHash) return WRONG_CREDENTIALS;
+    const expected = getChangedMitraPasswordHash(registration.email) ?? registration.passwordHash;
+    if ((await hashPassword(password)) !== expected) return WRONG_CREDENTIALS;
     // Mitra mengikuti keputusan Super Admin: hanya yang aktif masuk dasbor Manajer.
-    if (getReview(registration).status === 'ACTIVE') onLogin('Manajer');
-    else onShowStatus(registration.email);
+    if (getReview(registration).status !== 'ACTIVE') {
+      onShowStatus(registration.email);
+      return '';
+    }
+    startMitraSession({
+      email: registration.email,
+      fullName: registration.fullName,
+      phone: registration.whatsapp,
+      destinationName: registration.destinationName,
+      passwordHash: registration.passwordHash,
+    });
+    onLogin('Manajer');
     return '';
   };
 

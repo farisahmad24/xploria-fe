@@ -298,7 +298,9 @@ export default function Sidebar({
           {/* Status Wisata Aktif */}
           <div className={`flex items-center gap-2 px-1 ${collapsed ? 'lg:justify-center' : ''}`}>
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className={`text-xs font-semibold text-slate-700 ${hideWhenCollapsed}`}>Xploria Wisata Aktif</span>
+            <span className={`min-w-0 truncate text-xs font-semibold text-slate-700 ${hideWhenCollapsed}`}>
+              {profile.destinationName ?? 'Xploria Wisata Aktif'}
+            </span>
           </div>
 
           {/* Role Card */}

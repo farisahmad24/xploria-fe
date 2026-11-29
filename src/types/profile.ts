@@ -23,4 +23,6 @@ export interface SessionProfile {
   avatarText: string;
   title: string;
   userRoleName: string;
+  /** Hanya untuk mitra yang masuk lewat pengajuan. */
+  destinationName?: string;
 }

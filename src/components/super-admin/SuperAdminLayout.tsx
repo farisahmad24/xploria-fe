@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Bell, Building2, ChevronDown, LogOut, Menu, Search, User, X } from 'lucide-react';
 import { SUPER_ADMIN_MENU, SuperAdminSidebar } from './SuperAdminSidebar';
 import ProfileAvatar from '@/components/common/ProfileAvatar';
+import { useDismiss } from '@/lib/useDismiss';
 import type { SessionProfile } from '@/types/profile';
 import type { MitraAccount, SuperAdminTab } from '@/types/superAdmin';
 
@@ -43,6 +44,10 @@ export function SuperAdminLayout({
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useDismiss<HTMLDivElement>(searchOpen, () => setSearchOpen(false));
+  const notifRef = useDismiss<HTMLDivElement>(notifOpen, () => setNotifOpen(false));
+  const profileRef = useDismiss<HTMLDivElement>(profileOpen, () => setProfileOpen(false));
 
   const badges: Partial<Record<SuperAdminTab, number>> = {
     'validasi-mitra': pendingCount,
@@ -108,13 +113,17 @@ export function SuperAdminLayout({
               <Menu className="h-6 w-6" />
             </button>
 
-            <div className="relative w-full max-w-md">
+            <div ref={searchRef} className="relative w-full max-w-md">
               <label className="group relative flex w-full items-center">
                 <Search className="pointer-events-none absolute left-4 h-[18px] w-[18px] text-ocean-400 transition-colors group-focus-within:text-[#286EF2]" />
                 <input
                   type="search"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setSearchOpen(true);
+                  }}
+                  onFocus={() => setSearchOpen(true)}
                   onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
                   placeholder="Cari menu, nama wisata, atau nama PIC..."
                   className="w-full rounded-full border border-ocean-100 bg-ocean-50/70 py-2.5 pl-11 pr-10 text-xs text-slate-700 transition placeholder:text-slate-400 focus:border-[#286EF2] focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 sm:text-sm"
@@ -132,7 +141,7 @@ export function SuperAdminLayout({
                 )}
               </label>
 
-              {term && (
+              {term && searchOpen && (
                 <div data-testid="hasil-cari" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-100 bg-white pb-2 shadow-2xl shadow-slate-200/70">
                   {menuResults.length + mitraResults.length === 0 && (
                     <p className="px-4 py-6 text-center text-sm text-slate-400">Tidak ada hasil untuk &ldquo;{query}&rdquo;</p>
@@ -165,7 +174,7 @@ export function SuperAdminLayout({
             </div>
 
             <div className="ml-auto flex items-center gap-2 sm:gap-4">
-              <div className="relative">
+              <div ref={notifRef} className="relative">
                 <button
                   type="button"
                   onClick={() => {
@@ -209,7 +218,7 @@ export function SuperAdminLayout({
                 )}
               </div>
 
-              <div className="relative">
+              <div ref={profileRef} className="relative">
                 <button
                   type="button"
                   onClick={() => {

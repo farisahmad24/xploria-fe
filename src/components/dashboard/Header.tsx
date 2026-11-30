@@ -19,6 +19,7 @@ import ProfileAvatar from '@/components/common/ProfileAvatar';
 import { navigationFor } from '@/lib/staff';
 import type { AccessKey } from '@/types/staff';
 import { useSessionProfile } from '@/lib/profile';
+import { useDismiss } from '@/lib/useDismiss';
 import type { UserRole } from '@/types/roles';
 import type { Booking } from '@/types/ticket';
 
@@ -118,6 +119,8 @@ export default function Header({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const profile = useSessionProfile(currentRole);
+  const notifRef = useDismiss<HTMLDivElement>(notifOpen, () => setNotifOpen(false));
+  const profileRef = useDismiss<HTMLDivElement>(profileOpen, () => setProfileOpen(false));
 
   // ── Build search results ──────────────────────────────────────────
   const results = useMemo<SearchResult[]>(() => {
@@ -369,7 +372,7 @@ export default function Header({
         {/* Right side items */}
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
           {/* Notifications */}
-          <div className="relative">
+          <div ref={notifRef} className="relative">
             <button
               type="button"
               onClick={() => { setNotifOpen((o) => !o); setRead(true); }}
@@ -411,7 +414,7 @@ export default function Header({
           </div>
 
           {/* User Profile */}
-          <div className="relative">
+          <div ref={profileRef} className="relative">
             <button
               type="button"
               onClick={() => setProfileOpen(!profileOpen)}

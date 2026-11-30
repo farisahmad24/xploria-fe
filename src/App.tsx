@@ -20,7 +20,7 @@ import LoginPage from '@/components/auth/LoginPage';
 import MitraRegistrationPage from '@/components/auth/MitraRegistrationPage';
 import MitraStatusPage from '@/components/auth/MitraStatusPage';
 import StaffGatewayPage from '@/components/auth/StaffGatewayPage';
-import StaffHome from '@/components/dashboard/StaffHome';
+import ExpensesView from '@/components/expenses/ExpensesView';
 import SuperAdminPortal from '@/components/super-admin/SuperAdminPortal';
 import ProfilePage from '@/components/profile/ProfilePage';
 import BugReportPage from '@/components/bug-report/BugReportPage';
@@ -31,7 +31,7 @@ import {
   startMitraSession,
   useSessionProfile,
 } from '@/lib/profile';
-import { allowedMenus, navigationFor } from '@/lib/staff';
+import { allowedMenus } from '@/lib/staff';
 import { beginStaffSession, useCurrentStaff } from '@/lib/staffSession';
 import type { AccessKey } from '@/types/staff';
 import { findRegistrationByEmail } from '@/lib/mitraRegistration';
@@ -324,9 +324,6 @@ function App() {
     if (isStaff && !allowedMenus(access).has(activeNav) && !ownPages.includes(activeNav)) {
       return null;
     }
-    if (activeNav === 'mo-dash' && isStaff && !seesTransactions) {
-      return <StaffHome groups={navigationFor(currentRole, access).groups} onSelect={handleNavSelect} />;
-    }
 
     // 0. PROFIL SAYA (halaman dalam Dashboard, bukan popup)
     if (activeNav === PROFILE_NAV_ID[currentRole]) {
@@ -412,7 +409,6 @@ function App() {
           revenueShares={revenueShares}
           expenses={expenses}
           destination={destinationInfo}
-          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -583,7 +579,6 @@ function App() {
           revenueShares={revenueShares}
           expenses={expenses}
           destination={destinationInfo}
-          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -598,7 +593,6 @@ function App() {
           revenueShares={revenueShares}
           expenses={expenses}
           destination={destinationInfo}
-          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -613,7 +607,6 @@ function App() {
           revenueShares={revenueShares}
           expenses={expenses}
           destination={destinationInfo}
-          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -628,22 +621,6 @@ function App() {
           revenueShares={revenueShares}
           expenses={expenses}
           destination={destinationInfo}
-          onUpdateExpenses={expenseStore.save}
-          onToast={showToast}
-        />
-      );
-    }
-
-    if (activeNav === 'admin-report-expenses' || activeNav === 'mo-report-expenses') {
-      return (
-        <ReportsView
-          activeTab="expenses"
-          bookings={bookings}
-          categoryStats={categoryStats}
-          revenueShares={revenueShares}
-          expenses={expenses}
-          destination={destinationInfo}
-          onUpdateExpenses={expenseStore.save}
           onToast={showToast}
         />
       );
@@ -658,7 +635,19 @@ function App() {
           revenueShares={revenueShares}
           expenses={expenses}
           destination={destinationInfo}
-          onUpdateExpenses={expenseStore.save}
+          onToast={showToast}
+        />
+      );
+    }
+
+    // Pengeluaran operasional harian: Manajer dan staf yang diberi akses
+    if (activeNav === 'mo-pengeluaran' && can('pengeluaran')) {
+      return (
+        <ExpensesView
+          expenses={expenses}
+          onSave={expenseStore.save}
+          user={{ name: sessionProfile?.userName ?? 'Pengelola', email: sessionProfile?.email ?? '' }}
+          canDeleteAll={currentRole === 'Manajer'}
           onToast={showToast}
         />
       );

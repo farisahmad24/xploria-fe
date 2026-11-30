@@ -9,7 +9,6 @@ import {
   Printer,
   Receipt,
   ScanLine,
-  TrendingDown,
   Users,
   Wallet,
   Wrench,
@@ -117,6 +116,12 @@ export const rolesNavigation: Record<UserRole, RoleNavConfig> = {
         ],
       },
       {
+        id: 'mo-pengeluaran',
+        title: 'Pengeluaran Operasional',
+        icon: Wallet,
+        items: [],
+      },
+      {
         id: 'mo-ulasan',
         title: 'Ulasan & Pengaduan',
         icon: FeedbackIcon,
@@ -130,7 +135,6 @@ export const rolesNavigation: Record<UserRole, RoleNavConfig> = {
           { id: 'mo-report-visitors-cat', label: 'Kategori Pengunjung', icon: Users },
           { id: 'mo-report-finance', label: 'Laporan Keuangan', icon: Wallet },
           { id: 'mo-report-revenue-sharing', label: 'Pembagian Hasil', icon: Coins },
-          { id: 'mo-report-expenses', label: 'Pengeluaran Operasional', icon: TrendingDown },
           { id: 'mo-report-tickets', label: 'Penjualan Tiket', icon: FileSpreadsheet },
           { id: 'mo-report-print', label: 'Cetak Laporan', icon: Printer },
         ],

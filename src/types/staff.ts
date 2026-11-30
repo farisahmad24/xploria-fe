@@ -1,7 +1,7 @@
 export type StaffRole = 'admin' | 'kasir';
 
 /** Hak akses diatur per kelompok menu. */
-export type AccessKey = 'info' | 'ulasan' | 'tiket' | 'loket' | 'validasi' | 'laporan';
+export type AccessKey = 'info' | 'ulasan' | 'tiket' | 'loket' | 'validasi' | 'pengeluaran' | 'laporan';
 
 export type StaffStatus = 'pending' | 'active' | 'inactive' | 'rejected';
 

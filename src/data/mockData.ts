@@ -44,6 +44,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Honor petugas kebersihan & keamanan loket minggu ke-1',
     amount: 8500000,
     date: demoLabel(-3),
+    isoDate: demoIso(-3),
     approvedBy: 'Manajer Wisata 1',
   },
   {
@@ -52,6 +53,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Tagihan PLN penerangan pantai dan pos tiket',
     amount: 2350000,
     date: demoLabel(-8),
+    isoDate: demoIso(-8),
     approvedBy: 'Manajer Wisata 1',
   },
   {
@@ -60,6 +62,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Pengadaan tempat sampah organik dan kantong daur ulang',
     amount: 1200000,
     date: demoLabel(-15),
+    isoDate: demoIso(-15),
     approvedBy: 'Admin Wisata 1',
   },
   {
@@ -68,6 +71,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     description: 'Servis pelampung safety & gazebo dermaga pantai',
     amount: 3400000,
     date: demoLabel(-22),
+    isoDate: demoIso(-22),
     approvedBy: 'Admin Wisata 1',
   },
 ];

@@ -17,7 +17,7 @@ export const initialStaff: StaffRecord[] = [
     placeAccount: 'demo',
     email: 'admin.wisata1@xploria.com',
     role: 'admin',
-    access: ['info', 'ulasan'],
+    access: ['info', 'ulasan', 'pengeluaran'],
     status: 'active',
     invitedAt: demoDay(-200).toISOString(),
     joinedAt: demoDay(-199).toISOString(),

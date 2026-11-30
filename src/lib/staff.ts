@@ -42,22 +42,17 @@ export const ACCESS_GROUPS: { key: AccessKey; label: string; hint: string; menus
     menus: ['mo-tiket-sales', 'mo-tiket-history', 'mo-tiket-calendar', 'mo-tiket-closeorder'],
   },
   { key: 'validasi', label: 'Validasi tiket', hint: 'Memindai tiket di gerbang', menus: ['mo-tiket-validate'] },
+  { key: 'pengeluaran', label: 'Pengeluaran operasional', hint: 'Mencatat biaya harian', menus: ['mo-pengeluaran'] },
   {
     key: 'laporan',
-    label: 'Laporan dan pengeluaran',
-    hint: 'Laporan keuangan dan catat pengeluaran',
-    menus: [
-      'mo-report-visitors-cat',
-      'mo-report-finance',
-      'mo-report-expenses',
-      'mo-report-tickets',
-      'mo-report-print',
-    ],
+    label: 'Laporan',
+    hint: 'Laporan keuangan, pengunjung, dan penjualan',
+    menus: ['mo-report-visitors-cat', 'mo-report-finance', 'mo-report-tickets', 'mo-report-print'],
   },
 ];
 
 export const DEFAULT_ACCESS: Record<StaffRole, AccessKey[]> = {
-  admin: ['info', 'ulasan'],
+  admin: ['info', 'ulasan', 'pengeluaran'],
   kasir: ['loket', 'validasi'],
 };
 

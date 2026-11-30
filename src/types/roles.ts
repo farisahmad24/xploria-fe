@@ -58,7 +58,11 @@ export type OperationalExpense = {
   description: string;
   amount: number;
   date: string;
+  /** Nama pencatat. */
   approvedBy: string;
+  isoDate?: string;
+  recordedByEmail?: string;
+  createdAt?: string;
 };
 
 export type VisitorReview = {

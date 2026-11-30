@@ -1,9 +1,7 @@
 import { countPeople } from '@/lib/stats';
 import { useState, useEffect } from 'react';
 import {
-  ArrowLeft,
   Coins,
-  Plus,
   Printer,
   Receipt,
   TrendingUp,
@@ -20,7 +18,6 @@ export type ReportTabType =
   | 'finance'
   | 'print'
   | 'revenue-sharing'
-  | 'expenses'
   | 'tickets';
 
 type ReportsViewProps = {
@@ -30,7 +27,6 @@ type ReportsViewProps = {
   revenueShares: RevenueShareItem[];
   expenses: OperationalExpense[];
   destination: DestinationInfo;
-  onUpdateExpenses: (expenses: OperationalExpense[]) => void;
   onToast: ToastFn;
 };
 
@@ -41,7 +37,6 @@ export default function ReportsView({
   revenueShares,
   expenses,
   destination,
-  onUpdateExpenses,
   onToast,
 }: ReportsViewProps) {
   const [currentTab, setCurrentTab] = useState<ReportTabType>(activeTab);
@@ -51,11 +46,6 @@ export default function ReportsView({
       setCurrentTab(activeTab);
     }
   }, [activeTab]);
-  const [addExpenseView, setAddExpenseView] = useState(false);
-  const [newExpenseCat, setNewExpenseCat] = useState('Pemeliharaan Fasilitas');
-  const [newExpenseDesc, setNewExpenseDesc] = useState('');
-  const [newExpenseAmount, setNewExpenseAmount] = useState('');
-
   // Calculations
   const totalRevenue = bookings.reduce((sum, b) => sum + b.total, 0);
   const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
@@ -64,137 +54,10 @@ export default function ReportsView({
   const totalShare = revenueShares.reduce((sum, item) => sum + item.sharePercentage, 0);
   const period = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 
-  const handleAddExpense = (e: React.FormEvent) => {
-    e.preventDefault();
-    const amount = parseInt(newExpenseAmount, 10);
-    if (isNaN(amount) || amount <= 0) {
-      onToast('Nominal pengeluaran tidak valid', 'error');
-      return;
-    }
-    const newExp: OperationalExpense = {
-      id: `exp-${Date.now()}`,
-      category: newExpenseCat,
-      description: newExpenseDesc,
-      amount,
-      date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
-      approvedBy: destination.managerContact || 'Pengelola',
-    };
-    onUpdateExpenses([newExp, ...expenses]);
-    setAddExpenseView(false);
-    setNewExpenseDesc('');
-    setNewExpenseAmount('');
-    setNewExpenseCat('Pemeliharaan Fasilitas');
-    onToast('Pengeluaran operasional berhasil dicatat');
-  };
-
   const handlePrint = () => {
     window.print();
     onToast('Mencetak dokumen laporan keuangan...', 'info');
   };
-
-  // ── Halaman Catat Pengeluaran Baru ───────────────────────────────────────
-  if (addExpenseView) {
-    return (
-      <div className="flex flex-col gap-6">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => { setAddExpenseView(false); setNewExpenseDesc(''); setNewExpenseAmount(''); setNewExpenseCat('Pemeliharaan Fasilitas'); }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
-            aria-label="Kembali"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">Catat Pengeluaran Baru</h1>
-            <p className="text-sm text-slate-500">Catat biaya operasional pemeliharaan dan utilitas destinasi.</p>
-          </div>
-        </div>
-
-        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
-          <div className="border-b border-slate-100 p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
-                <Receipt className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900">Detail Pengeluaran</h2>
-                <p className="text-xs text-slate-400">Lengkapi semua field untuk mencatat pengeluaran baru.</p>
-              </div>
-            </div>
-          </div>
-
-          <form onSubmit={handleAddExpense} className="p-6 sm:p-8">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Kategori Pengeluaran
-                </label>
-                <select
-                  value={newExpenseCat}
-                  onChange={(e) => setNewExpenseCat(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                >
-                  <option value="Pemeliharaan Fasilitas">Pemeliharaan Fasilitas</option>
-                  <option value="Gaji &amp; Honor Staf">Gaji &amp; Honor Staf</option>
-                  <option value="Listrik &amp; Utilitas">Listrik &amp; Utilitas</option>
-                  <option value="Kebersihan &amp; Lingkungan">Kebersihan &amp; Lingkungan</option>
-                  <option value="Promosi &amp; Publikasi">Promosi &amp; Publikasi</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Nominal Biaya (Rp)
-                </label>
-                <input
-                  type="number"
-                  required
-                  min="0"
-                  step="1000"
-                  value={newExpenseAmount}
-                  onChange={(e) => setNewExpenseAmount(e.target.value)}
-                  placeholder="1500000"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Rincian Deskripsi
-                </label>
-                <textarea
-                  rows={4}
-                  required
-                  value={newExpenseDesc}
-                  onChange={(e) => setNewExpenseDesc(e.target.value)}
-                  placeholder="Perbaikan lampu sorot dermaga dan cat gazebo..."
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                />
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => { setAddExpenseView(false); setNewExpenseDesc(''); setNewExpenseAmount(''); setNewExpenseCat('Pemeliharaan Fasilitas'); }}
-                className="rounded-xl border border-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-ocean-600 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-ocean-600/25 hover:bg-ocean-700"
-              >
-                <Plus className="h-4 w-4" />
-                Simpan Pengeluaran
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -207,7 +70,6 @@ export default function ReportsView({
             {currentTab === 'finance' && 'Laporan Keuangan & Pendapatan'}
             {currentTab === 'print' && 'Cetak Laporan Keuangan Resmi'}
             {currentTab === 'revenue-sharing' && 'Pembagian Hasil Pendapatan Wisata'}
-            {currentTab === 'expenses' && 'Pengeluaran Operasional Destinasi'}
             {currentTab === 'tickets' && 'Laporan & Rekap Penjualan Tiket'}
           </h1>
           <p className="text-sm text-slate-500">
@@ -216,17 +78,6 @@ export default function ReportsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {currentTab === 'expenses' && (
-            <button
-              type="button"
-              onClick={() => setAddExpenseView(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-ocean-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-ocean-600/20 hover:bg-ocean-700"
-            >
-              <Plus className="h-4 w-4" />
-              Catat Pengeluaran
-            </button>
-          )}
-
           {currentTab === 'print' && (
             <button
               type="button"
@@ -489,58 +340,6 @@ export default function ReportsView({
                     </td>
                     <td colSpan={2} className="px-6 py-4 text-xs font-medium text-slate-500">
                       {totalShare === 100 ? 'Seluruh alokasi pendapatan terdistribusi' : 'Alokasi belum diatur'}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* VIEW: Operational Expenses */}
-      {currentTab === 'expenses' && (
-        <div className="flex flex-col gap-6">
-          <div className="overflow-hidden rounded-3xl border border-ocean-100 bg-white shadow-card">
-            <div className="border-b border-ocean-100 p-6">
-              <h3 className="text-lg font-bold text-slate-900">Daftar Pengeluaran Operasional</h3>
-              <p className="text-sm text-slate-500">Catatan pengeluaran harian dan pemeliharaan fasilitas.</p>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-600">
-                <thead className="bg-ocean-50/70 text-xs font-semibold uppercase tracking-wider text-ocean-800">
-                  <tr>
-                    <th className="px-6 py-4">Tanggal</th>
-                    <th className="px-6 py-4">Kategori Biaya</th>
-                    <th className="px-6 py-4">Rincian Pengeluaran</th>
-                    <th className="px-6 py-4">Disetujui Oleh</th>
-                    <th className="px-6 py-4 text-right">Nominal</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {expenses.length === 0 && (
-                    <tr><td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-400">Belum ada pengeluaran tercatat.</td></tr>
-                  )}
-                  {expenses.map((exp) => (
-                    <tr key={exp.id} className="hover:bg-ocean-50/30">
-                      <td className="px-6 py-4 text-slate-500">{exp.date}</td>
-                      <td className="px-6 py-4 font-semibold text-slate-800">{exp.category}</td>
-                      <td className="px-6 py-4 text-slate-600">{exp.description}</td>
-                      <td className="px-6 py-4 text-xs font-medium text-slate-500">{exp.approvedBy}</td>
-                      <td className="px-6 py-4 text-right font-bold text-rose-600">
-                        {formatRupiah(exp.amount)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t-2 border-ocean-200 bg-ocean-50 font-bold text-slate-900">
-                  <tr>
-                    <td colSpan={4} className="px-6 py-4 text-base">
-                      Total Pengeluaran Operasional
-                    </td>
-                    <td className="px-6 py-4 text-right text-lg text-rose-700">
-                      {formatRupiah(totalExpenses)}
                     </td>
                   </tr>
                 </tfoot>

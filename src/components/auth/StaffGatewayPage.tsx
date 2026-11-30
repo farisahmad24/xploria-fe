@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import { findRegistrationByEmail } from '@/lib/mitraRegistration';
 import { getPlaces } from '@/lib/places';
-import { ACCESS_GROUPS, ROLE_LABEL, findTraveler, isExpired, updateStaff, useStaff } from '@/lib/staff';
+import { ACCESS_GROUPS, ROLE_LABEL, effectiveAccess, findTraveler, isExpired, updateStaff, useStaff } from '@/lib/staff';
 import type { StaffRecord } from '@/types/staff';
 
 type Props = {
@@ -47,7 +47,7 @@ export default function StaffGatewayPage({ email, onAccept, onBackToLogin, onReg
         <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Hak akses</p>
           <ul className="mt-1 list-disc pl-4">
-            {ACCESS_GROUPS.filter((group) => record.access.includes(group.key)).map((group) => (
+            {ACCESS_GROUPS.filter((group) => effectiveAccess(record.role, record.access).includes(group.key)).map((group) => (
               <li key={group.key}>{group.label}</li>
             ))}
           </ul>

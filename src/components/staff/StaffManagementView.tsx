@@ -8,7 +8,9 @@ import {
   DEFAULT_ACCESS,
   INVITE_DAYS,
   ROLE_LABEL,
+  effectiveAccess,
   findTraveler,
+  isReportViewer,
   inviteError,
   inviteExpiresAt,
   inviteStaff,
@@ -126,7 +128,7 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
                     <p className="text-xs text-slate-400">{record.email}</p>
                   </td>
                   <td className="px-5 py-4 font-semibold">{ROLE_LABEL[record.role]}</td>
-                  <td className="max-w-xs px-5 py-4 text-xs">{accessSummary(record.access)}</td>
+                  <td className="max-w-xs px-5 py-4 text-xs">{accessSummary(effectiveAccess(record.role, record.access))}</td>
                   <td className="px-5 py-4">
                     <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
                   </td>
@@ -256,25 +258,32 @@ function StaffForm({
         <fieldset>
           <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">Hak akses</legend>
           <div className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200">
-            {ACCESS_GROUPS.map((group) => (
-              <label key={group.key} className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
-                <input
-                  type="checkbox"
-                  checked={access.includes(group.key)}
-                  onChange={(e) => {
-                    setAccess((current) =>
-                      e.target.checked ? [...current, group.key] : current.filter((key) => key !== group.key)
-                    );
-                    setError('');
-                  }}
-                  className="mt-0.5 h-4 w-4 accent-[#286EF2]"
-                />
-                <span>
-                  <span className="block text-sm font-bold text-slate-800">{group.label}</span>
-                  <span className="block text-xs text-slate-500">{group.hint}</span>
-                </span>
-              </label>
-            ))}
+            {ACCESS_GROUPS.map((group) => {
+              // Akses laporan Admin melekat pada role (hanya lihat), tidak bisa dicabut.
+              const locked = group.key === 'laporan' && isReportViewer(role);
+              return (
+                <label key={group.key} className={`flex items-start gap-3 px-3 py-2.5 ${locked ? 'cursor-default' : 'cursor-pointer'}`}>
+                  <input
+                    type="checkbox"
+                    checked={locked || access.includes(group.key)}
+                    disabled={locked}
+                    onChange={(e) => {
+                      setAccess((current) =>
+                        e.target.checked ? [...current, group.key] : current.filter((key) => key !== group.key)
+                      );
+                      setError('');
+                    }}
+                    className="mt-0.5 h-4 w-4 accent-[#286EF2]"
+                  />
+                  <span>
+                    <span className="block text-sm font-bold text-slate-800">{group.label}</span>
+                    <span className="block text-xs text-slate-500">
+                      {locked ? 'Admin selalu bisa melihat laporan, tanpa cetak atau ekspor' : group.hint}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
           <p className="mt-2 text-xs text-slate-500">
             Selalu khusus Manajer: akun staf, pembagian hasil, rekening pencairan, dan pengajuan data resmi.

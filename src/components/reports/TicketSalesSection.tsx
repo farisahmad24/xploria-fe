@@ -36,7 +36,15 @@ const exportSales = (list: Booking[], fileName: string) =>
   );
 
 /** Beri `key` sesuai periode agar halaman kembali ke 1 saat periode berganti. */
-export default function TicketSalesSection({ bookings, fileName }: { bookings: Booking[]; fileName: string }) {
+export default function TicketSalesSection({
+  bookings,
+  fileName,
+  canExport = true,
+}: {
+  bookings: Booking[];
+  fileName: string;
+  canExport?: boolean;
+}) {
   const [query, setQuery] = useState('');
   const [channel, setChannel] = useState<'all' | SalesChannel>('all');
   const [page, setPage] = useState(1);
@@ -83,15 +91,17 @@ export default function TicketSalesSection({ bookings, fileName }: { bookings: B
           <option value="loket">Loket</option>
           <option value="online">Online</option>
         </select>
-        <button
-          type="button"
-          disabled={shown.length === 0}
-          onClick={() => exportSales(shown, fileName)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#286EF2]/40 px-4 py-2 text-sm font-bold text-[#286EF2] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Download className="h-4 w-4" />
-          Ekspor CSV
-        </button>
+        {canExport && (
+          <button
+            type="button"
+            disabled={shown.length === 0}
+            onClick={() => exportSales(shown, fileName)}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#286EF2]/40 px-4 py-2 text-sm font-bold text-[#286EF2] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            Ekspor CSV
+          </button>
+        )}
       </div>
 
       <div className="overflow-x-auto">

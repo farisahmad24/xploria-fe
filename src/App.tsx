@@ -31,7 +31,7 @@ import {
   startMitraSession,
   useSessionProfile,
 } from '@/lib/profile';
-import { allowedMenus } from '@/lib/staff';
+import { allowedMenus, effectiveAccess, isReportViewer } from '@/lib/staff';
 import { beginStaffSession, useCurrentStaff } from '@/lib/staffSession';
 import type { AccessKey } from '@/types/staff';
 import { findRegistrationByEmail } from '@/lib/mitraRegistration';
@@ -124,7 +124,11 @@ function App() {
   // Staf: hak akses dibaca langsung dari daftar staf, sehingga perubahan Manajer segera berlaku.
   const isStaff = currentRole === 'admin' || currentRole === 'kasir';
   const staffRecord = useCurrentStaff(currentRole);
-  const access = staffRecord?.access ?? NO_ACCESS;
+  const recordAccess = staffRecord?.access ?? NO_ACCESS;
+  const access = useMemo(
+    () => (currentRole ? effectiveAccess(currentRole, recordAccess) : recordAccess),
+    [currentRole, recordAccess]
+  );
   const can = (key: AccessKey) => currentRole === 'Manajer' || access.includes(key);
   const seesTransactions = can('loket') || can('laporan');
 
@@ -322,6 +326,7 @@ function App() {
       destination={destinationInfo}
       userName={sessionProfile?.userName ?? 'Pengelola'}
       isManager={currentRole === 'Manajer'}
+      readOnly={isReportViewer(currentRole)}
       onToast={showToast}
     />
   );
@@ -330,7 +335,7 @@ function App() {
   const renderMainContent = () => {
     // Staf hanya bisa membuka menu sesuai hak aksesnya.
     const ownPages = [PROFILE_NAV_ID[currentRole], BUG_NAV_ID[currentRole]];
-    if (isStaff && !allowedMenus(access).has(activeNav) && !ownPages.includes(activeNav)) {
+    if (isStaff && !allowedMenus(access, currentRole).has(activeNav) && !ownPages.includes(activeNav)) {
       return null;
     }
 

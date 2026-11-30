@@ -52,14 +52,27 @@ export const ACCESS_GROUPS: { key: AccessKey; label: string; hint: string; menus
 ];
 
 export const DEFAULT_ACCESS: Record<StaffRole, AccessKey[]> = {
-  admin: ['info', 'ulasan', 'pengeluaran'],
+  admin: ['info', 'ulasan', 'pengeluaran', 'laporan'],
   kasir: ['loket', 'validasi'],
 };
 
 // ─── Hak akses & menu ─────────────────────────────────────────────────────
 
-export const allowedMenus = (access: AccessKey[]) =>
-  new Set(['mo-dash', ...ACCESS_GROUPS.filter((group) => access.includes(group.key)).flatMap((group) => group.menus)]);
+/** Admin adalah pelihat laporan: selalu boleh membuka, tetapi tidak mencetak atau mengekspor. */
+export const isReportViewer = (role: UserRole | StaffRole) => role === 'admin';
+
+/** Hak akses yang benar-benar berlaku, termasuk yang melekat pada role. */
+export const effectiveAccess = (role: UserRole | StaffRole, access: AccessKey[]): AccessKey[] =>
+  isReportViewer(role) && !access.includes('laporan') ? [...access, 'laporan'] : access;
+
+export function allowedMenus(access: AccessKey[], role: UserRole) {
+  const menus = new Set([
+    'mo-dash',
+    ...ACCESS_GROUPS.filter((group) => access.includes(group.key)).flatMap((group) => group.menus),
+  ]);
+  if (isReportViewer(role)) menus.delete('mo-report-print');
+  return menus;
+}
 
 /**
  * Menu pengelola. Staf memakai menu Manajer yang disaring sesuai hak akses.
@@ -67,7 +80,7 @@ export const allowedMenus = (access: AccessKey[]) =>
  */
 export function navigationFor(role: UserRole, access: AccessKey[]): RoleNavConfig {
   if (role === 'Manajer' || role === 'superadmin') return rolesNavigation[role];
-  const allowed = allowedMenus(access);
+  const allowed = allowedMenus(access, role);
   return {
     role,
     roleTitle: ROLE_LABEL[role].toUpperCase(),

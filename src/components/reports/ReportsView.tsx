@@ -29,6 +29,8 @@ type ReportsViewProps = {
   destination: DestinationInfo;
   userName: string;
   isManager: boolean;
+  /** Pelihat saja: tanpa cetak dan ekspor. */
+  readOnly?: boolean;
   onToast: ToastFn;
 };
 
@@ -58,6 +60,7 @@ export default function ReportsView({
   destination,
   userName,
   isManager,
+  readOnly = false,
   onToast,
 }: ReportsViewProps) {
   const choice = usePeriodChoice();
@@ -106,8 +109,7 @@ export default function ReportsView({
         <div>
           <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">{TITLES[activeTab]}</h1>
           <p className="text-sm text-slate-500">Data analitik terintegrasi untuk evaluasi kinerja dan akuntabilitas wisata.</p>
-        </div>
-      </div>
+        </div>      </div>
 
       {activeTab !== 'print' && <PeriodFilter choice={choice} />}
 
@@ -264,11 +266,12 @@ export default function ReportsView({
         <TicketSalesSection
           key={`${range.from}-${range.to}`}
           bookings={sales}
+          canExport={!readOnly}
           fileName={`penjualan-tiket_${range.from || 'awal'}_${range.to || 'sekarang'}.csv`}
         />
       )}
 
-      {activeTab === 'print' && (
+      {activeTab === 'print' && !readOnly && (
         <PrintReport
           bookings={bookings}
           tickets={tickets}

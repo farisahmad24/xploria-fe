@@ -6,6 +6,15 @@
   body {
     @apply bg-ocean-50/40 text-slate-800 antialiased;
   }
+
+  /* Scrollbar halaman disembunyikan di semua menu; halaman tetap bisa di-scroll. */
+  html {
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer utilities {

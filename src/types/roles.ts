@@ -35,17 +35,6 @@ export type RoleNavConfig = {
   groups: NavGroup[];
 };
 
-export type StaffMember = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  role: string;
-  status: 'aktif' | 'nonaktif';
-  joinedDate: string;
-  password?: string;
-};
-
 export type VisitorCategoryStat = {
   id: string;
   name: string;

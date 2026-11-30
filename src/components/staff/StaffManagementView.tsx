@@ -1,563 +1,326 @@
-import { useState } from 'react';
-import {
-  ArrowLeft,
-  Eye,
-  EyeOff,
-  Mail,
-  Pencil,
-  Phone,
-  Shield,
-  Trash2,
-  UserCheck,
-  UserPlus,
-  UserX,
-  X,
-} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ArrowLeft, Mail, UserPlus } from 'lucide-react';
+import Alert from '@/components/common/Alert';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import type { ToastFn } from '@/components/common/feedback';
-import type { StaffMember } from '@/types/roles';
+import {
+  ACCESS_GROUPS,
+  DEFAULT_ACCESS,
+  INVITE_DAYS,
+  ROLE_LABEL,
+  findTraveler,
+  inviteError,
+  inviteExpiresAt,
+  inviteStaff,
+  isExpired,
+  removeStaff,
+  updateStaff,
+  useStaff,
+} from '@/lib/staff';
+import { readAccountId } from '@/lib/profile';
+import type { AccessKey, StaffRecord, StaffRole } from '@/types/staff';
 
-type StaffManagementViewProps = {
-  staffList: StaffMember[];
-  onUpdateStaff: (staff: StaffMember[]) => void;
-  onToast: ToastFn;
+type Props = { destinationName: string; onToast: ToastFn };
+
+type View =
+  | { page: 'list' }
+  | { page: 'invite' }
+  | { page: 'edit'; record: StaffRecord }
+  | { page: 'email'; record: StaffRecord };
+
+const statusBadge = (record: StaffRecord): [string, string] => {
+  if (isExpired(record)) return ['Kedaluwarsa', 'bg-slate-100 text-slate-600'];
+  if (record.status === 'pending') {
+    return [`Menunggu s.d. ${inviteExpiresAt(record).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}`, 'bg-amber-50 text-amber-700'];
+  }
+  if (record.status === 'rejected') return ['Ditolak', 'bg-rose-50 text-rose-700'];
+  if (record.status === 'inactive') return ['Nonaktif', 'bg-slate-100 text-slate-600'];
+  return ['Aktif', 'bg-emerald-50 text-emerald-700'];
 };
 
-export default function StaffManagementView({
-  staffList,
-  onUpdateStaff,
-  onToast,
-}: StaffManagementViewProps) {
-  const [view, setView] = useState<'list' | 'add'>('list');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState('Petugas Kasir Tiket');
+const accessSummary = (access: AccessKey[]) =>
+  ACCESS_GROUPS.filter((group) => access.includes(group.key))
+    .map((group) => group.label)
+    .join(', ') || 'Belum ada akses';
 
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+const actionClass = 'whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#286EF2] hover:bg-blue-50';
+const primaryClass = 'inline-flex w-fit items-center gap-2 rounded-xl bg-[#286EF2] px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-600';
 
-  const handleToggleStatus = (id: string) => {
-    const updated = staffList.map((s) => {
-      if (s.id === id) {
-        const nextStatus = s.status === 'aktif' ? 'nonaktif' : 'aktif';
-        return { ...s, status: nextStatus as 'aktif' | 'nonaktif' };
-      }
-      return s;
-    });
-    onUpdateStaff(updated);
-    onToast('Status akun staf berhasil diperbarui');
-  };
+function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">
+      <ArrowLeft className="h-4 w-4" />
+      Kembali ke daftar staf
+    </button>
+  );
+}
 
-  const handleDeleteStaff = (id: string) => {
-    setPendingDeleteId(id);
-  };
+export default function StaffManagementView({ destinationName, onToast }: Props) {
+  const account = readAccountId();
+  const staff = useStaff().filter((item) => item.placeAccount === account);
+  const [view, setView] = useState<View>({ page: 'list' });
+  const [removing, setRemoving] = useState<StaffRecord | null>(null);
+  const back = () => setView({ page: 'list' });
 
-  const confirmDeleteStaff = () => {
-    onUpdateStaff(staffList.filter((s) => s.id !== pendingDeleteId));
-    onToast('Akun staf berhasil dihapus');
-    setPendingDeleteId(null);
-  };
+  const report = (saved: boolean, message: string) =>
+    onToast(saved ? message : 'Gagal menyimpan di browser ini.', saved ? 'success' : 'error');
 
-  const resetForm = () => {
-    setEditingId(null);
-    setName('');
-    setEmail('');
-    setPhone('');
-    setPassword('');
-    setShowPassword(false);
-    setRole('Petugas Kasir Tiket');
-  };
-
-  const openAddPage = () => {
-    resetForm();
-    setView('add');
-  };
-
-  const openEditModal = (staf: StaffMember) => {
-    setEditingId(staf.id);
-    setName(staf.name);
-    setEmail(staf.email);
-    setPhone(staf.phone);
-    setRole(staf.role);
-    setPassword('');
-    setShowPassword(false);
-    setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    resetForm();
-  };
-
-  const handleSubmitStaff = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (editingId) {
-      const updated = staffList.map((s) =>
-        s.id === editingId
-          ? { ...s, name, email, phone, role, ...(password ? { password } : {}) }
-          : s,
-      );
-      onUpdateStaff(updated);
-      closeModal();
-      onToast(`Data akun staf untuk ${name} berhasil diperbarui!`);
-      return;
-    }
-
-    const newStaff: StaffMember = {
-      id: `st-${Date.now()}`,
-      name,
-      email,
-      phone,
-      role,
-      password,
-      status: 'aktif',
-      joinedDate: new Date().toLocaleDateString('id-ID', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
-    };
-    onUpdateStaff([...staffList, newStaff]);
-    if (view === 'add') {
-      setView('list');
-      resetForm();
-    } else {
-      closeModal();
-    }
-    onToast(`Akun staf untuk ${name} berhasil dibuat!`);
-  };
-
-  // ── Halaman Tambah Akun Staf ─────────────────────────────────────────────
-  if (view === 'add') {
+  if (view.page === 'invite' || view.page === 'edit') {
     return (
-      <div className="flex flex-col gap-6">
-        {/* Header halaman tambah */}
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => { setView('list'); resetForm(); }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
-            aria-label="Kembali ke daftar staf"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">Tambah Akun Staf Baru</h1>
-            <p className="text-sm text-slate-500">Buat akun akses pengguna untuk petugas operasional wisata.</p>
-          </div>
-        </div>
-
-        {/* Form card */}
-        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
-          <div className="border-b border-slate-100 p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#286EF2] ring-1 ring-blue-100">
-                <UserPlus className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900">Data Akun Baru</h2>
-                <p className="text-xs text-slate-400">Lengkapi semua field untuk mendaftarkan staf baru.</p>
-              </div>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmitStaff} className="p-6 sm:p-8">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Nama Lengkap
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Rian Pratama"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Role / Posisi
-                </label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                >
-                  <option value="Petugas Kasir Tiket">Petugas Kasir Tiket</option>
-                  <option value="Petugas Validasi Lapangan">Petugas Validasi Lapangan</option>
-                  <option value="Admin Manajer">Admin Manajer</option>
-                  <option value="Pengawas Operasional">Pengawas Operasional</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Nomor Telepon
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0812-3456-7890"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="rian.pratama@ploria.id"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Password
-                </label>
-                <div className="relative mt-1.5">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimal 8 karakter"
-                    autoComplete="new-password"
-                    className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-12 text-sm text-slate-800 focus:border-[#286EF2] focus:outline-none focus:ring-2 focus:ring-[#286EF2]/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:text-slate-600"
-                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">Password minimal 8 karakter.</p>
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => { setView('list'); resetForm(); }}
-                className="rounded-xl border border-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#286EF2] px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-500/25 hover:bg-blue-700"
-              >
-                <UserPlus className="h-4 w-4" />
-                Daftarkan Staf
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+      <StaffForm
+        initial={view.page === 'edit' ? view.record : null}
+        placeAccount={account}
+        onBack={back}
+        onInvite={(email, role, access) => {
+          const record = inviteStaff({ placeAccount: account, email, role, access });
+          report(!!record, `Undangan untuk ${email} dibuat.`);
+          if (record) setView({ page: 'email', record });
+        }}
+        onSave={(id, role, access) => {
+          report(updateStaff(id, { role, access }), 'Hak akses diperbarui. Berlaku saat staf membuka menu berikutnya.');
+          back();
+        }}
+      />
     );
   }
 
-  // ── Halaman Daftar Staf ───────────────────────────────────────────────────
+  if (view.page === 'email') {
+    return <EmailPreview record={view.record} destinationName={destinationName} onBack={back} />;
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-
-          <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">Kelola Akun Staf Wisata</h1>
-          <p className="text-sm text-slate-500">
-            Manajemen akun petugas loket kasir, administrator, dan hak akses operasional.
-          </p>
+          <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Akun Staf</h1>
+          <p className="text-sm text-slate-500">Undang akun wisatawan menjadi Admin atau Kasir, lalu atur hak aksesnya.</p>
         </div>
-
-        <button
-          type="button"
-          onClick={openAddPage}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#286EF2] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700"
-        >
+        <button type="button" onClick={() => setView({ page: 'invite' })} className={primaryClass}>
           <UserPlus className="h-4 w-4" />
-          Tambah Akun Staf
+          Undang Staf
         </button>
       </div>
 
-      {/* Staff Table */}
-      <div className="flex min-h-[560px] flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
-        <div>
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#286EF2] ring-1 ring-blue-100">
-                <Shield className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900">Daftar Personel &amp; Hak Akses</h2>
-                <p className="text-xs text-slate-400">Total {staffList.length} akun staf terdaftar pada sistem.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600">
-              <thead className="bg-ocean-50/70 text-xs font-semibold uppercase tracking-wider text-ocean-800">
-                <tr>
-                  <th className="px-6 py-4">Nama Staf</th>
-                  <th className="px-6 py-4">Role / Posisi</th>
-                  <th className="px-6 py-4">Kontak</th>
-                  <th className="px-6 py-4">Tanggal Bergabung</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 text-right">Aksi</th>
+      <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-card">
+        <table className="w-full text-left text-sm text-slate-600">
+          <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
+            <tr>
+              {['Staf', 'Role', 'Hak akses', 'Status', 'Aksi'].map((title) => (
+                <th key={title} className="px-5 py-4">{title}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {staff.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-5 py-12 text-center text-slate-400">Belum ada staf.</td>
+              </tr>
+            )}
+            {staff.map((record) => {
+              const [label, tone] = statusBadge(record);
+              const waiting = record.status === 'pending' || record.status === 'rejected';
+              return (
+                <tr key={record.id}>
+                  <td className="px-5 py-4">
+                    <p className="font-bold text-slate-900">{findTraveler(record.email)?.name ?? 'Belum mendaftar'}</p>
+                    <p className="text-xs text-slate-400">{record.email}</p>
+                  </td>
+                  <td className="px-5 py-4 font-semibold">{ROLE_LABEL[record.role]}</td>
+                  <td className="max-w-xs px-5 py-4 text-xs">{accessSummary(record.access)}</td>
+                  <td className="px-5 py-4">
+                    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
+                  </td>
+                  <td className="px-5 py-4">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" onClick={() => setView({ page: 'edit', record })} className={actionClass}>
+                        Ubah akses
+                      </button>
+                      {waiting && (
+                        <button
+                          type="button"
+                          className={actionClass}
+                          onClick={() => {
+                            const next = { status: 'pending' as const, invitedAt: new Date().toISOString() };
+                            const saved = updateStaff(record.id, next);
+                            report(saved, `Undangan untuk ${record.email} dikirim ulang.`);
+                            if (saved) setView({ page: 'email', record: { ...record, ...next } });
+                          }}
+                        >
+                          Kirim ulang
+                        </button>
+                      )}
+                      {record.status === 'active' && (
+                        <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'inactive' }), 'Staf dinonaktifkan.')}>
+                          Nonaktifkan
+                        </button>
+                      )}
+                      {record.status === 'inactive' && (
+                        <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'active' }), 'Staf diaktifkan kembali.')}>
+                          Aktifkan
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setRemoving(record)} className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50">
+                        {record.status === 'pending' ? 'Batalkan' : 'Hapus'}
+                      </button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {staffList.length === 0 && (
-                  <tr><td colSpan={6} className="px-6 py-12 text-center text-sm text-slate-400">Belum ada akun staf.</td></tr>
-                )}
-                {staffList.map((staf) => (
-                  <tr key={staf.id} className="hover:bg-ocean-50/30">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ocean-100 font-bold text-ocean-700">
-                          {staf.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="font-bold text-slate-900">{staf.name}</p>
-                          <p className="text-xs text-slate-400">{staf.id}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
-                        <Shield className="h-3 w-3 text-ocean-600" />
-                        {staf.role}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-xs">
-                      <p className="flex items-center gap-1.5 text-slate-700">
-                        <Mail className="h-3.5 w-3.5 text-slate-400" />
-                        {staf.email}
-                      </p>
-                      <p className="mt-1 flex items-center gap-1.5 text-slate-500">
-                        <Phone className="h-3.5 w-3.5 text-slate-400" />
-                        {staf.phone}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4 text-xs text-slate-500">{staf.joinedDate}</td>
-                    <td className="px-6 py-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(staf.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${staf.status === 'aktif'
-                          ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                          : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                          }`}
-                      >
-                        {staf.status === 'aktif' ? (
-                          <>
-                            <UserCheck className="h-3 w-3" /> Aktif
-                          </>
-                        ) : (
-                          <>
-                            <UserX className="h-3 w-3" /> Nonaktif
-                          </>
-                        )}
-                      </button>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(staf)}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-[#286EF2]"
-                        title="Edit Akun Staf"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteStaff(staf.id)}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                        title="Hapus Akun Staf"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Footer Bar (Frame Stability) */}
-        <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">
-              Total Staf: <strong className="text-slate-800">{staffList.length}</strong> akun
-            </span>
-            <span className="text-slate-300">•</span>
-            <span>
-              Aktif: <strong className="text-emerald-600">{staffList.filter((s) => s.status === 'aktif').length} Staf</strong>
-            </span>
-            <span className="text-slate-300">•</span>
-            <span>
-              Nonaktif: <strong className="text-slate-500">{staffList.filter((s) => s.status === 'nonaktif').length} Staf</strong>
-            </span>
-          </div>
-          <span className="text-[11px] text-slate-400">
-            Sistem Manajemen Personel &amp; Hak Akses Operasional
-          </span>
-        </div>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
 
-      {/* Edit Staff Modal */}
-      {modalOpen && editingId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-ocean-950/60 backdrop-blur-sm"
-            onClick={closeModal}
-          />
-          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
-            <button
-              type="button"
-              onClick={closeModal}
-              className="absolute right-5 top-5 rounded-full p-2 text-slate-400 hover:bg-slate-100"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            <h3 className="text-xl font-bold text-ocean-900">Edit Akun Staf</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Perbarui data akun akses pengguna untuk petugas operasional wisata.
-            </p>
-
-            <form onSubmit={handleSubmitStaff} className="mt-5 flex flex-col gap-4">
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Nama Lengkap
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: Rian Pratama"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Role / Posisi
-                </label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
-                >
-                  <option value="Petugas Kasir Tiket">Petugas Kasir Tiket</option>
-                  <option value="Petugas Validasi Lapangan">Petugas Validasi Lapangan</option>
-                  <option value="Admin Manajer">Admin Manajer</option>
-                  <option value="Pengawas Operasional">Pengawas Operasional</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="rian.pratama@Ploria.id"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Nomor Telepon
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0812-3456-7890"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Password Baru
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Kosongkan jika tidak diubah"
-                    autoComplete="new-password"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 pr-11 text-sm text-slate-800 focus:border-ocean-500 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600"
-                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-2 flex gap-3">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 rounded-xl bg-ocean-600 py-2.5 text-sm font-bold text-white shadow-lg shadow-ocean-600/25 hover:bg-ocean-700"
-                >
-                  Simpan Perubahan
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       <ConfirmDialog
-        open={pendingDeleteId !== null}
-        title="Hapus Akun Staf"
-        message={`Yakin ingin menghapus akun "${staffList.find((staf) => staf.id === pendingDeleteId)?.name ?? ''}"?`}
-        confirmLabel="Ya, Hapus"
-        onConfirm={confirmDeleteStaff}
-        onCancel={() => setPendingDeleteId(null)}
+        open={removing !== null}
+        title={removing?.status === 'pending' ? 'Batalkan Undangan' : 'Hapus Staf'}
+        message={removing ? `${removing.email} tidak akan bisa masuk sebagai staf. Akun wisatawannya tetap ada.` : ''}
+        confirmLabel="Ya, Lanjutkan"
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) report(removeStaff(removing.id), `${removing.email} dikeluarkan dari daftar staf.`);
+          setRemoving(null);
+        }}
       />
+    </div>
+  );
+}
+
+function StaffForm({
+  initial,
+  placeAccount,
+  onBack,
+  onInvite,
+  onSave,
+}: {
+  initial: StaffRecord | null;
+  placeAccount: string;
+  onBack: () => void;
+  onInvite: (email: string, role: StaffRole, access: AccessKey[]) => void;
+  onSave: (id: string, role: StaffRole, access: AccessKey[]) => void;
+}) {
+  const [email, setEmail] = useState(initial?.email ?? '');
+  const [role, setRole] = useState<StaffRole>(initial?.role ?? 'kasir');
+  const [access, setAccess] = useState<AccessKey[]>(initial?.access ?? DEFAULT_ACCESS.kasir);
+  const [error, setError] = useState('');
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const problem =
+      (initial ? null : inviteError(email, placeAccount)) ?? (access.length === 0 ? 'Centang minimal satu hak akses.' : null);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    if (initial) onSave(initial.id, role, access);
+    else onInvite(email.trim().toLowerCase(), role, access);
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <BackButton onClick={onBack} />
+      <h1 className="text-2xl font-black tracking-tight text-slate-900">{initial ? 'Ubah Role & Hak Akses' : 'Undang Staf'}</h1>
+
+      <div className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-card">
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+          Email akun wisatawan
+          <input
+            type="email"
+            value={email}
+            readOnly={!!initial}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError('');
+            }}
+            placeholder="nama@email.com"
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold normal-case tracking-normal text-slate-800 read-only:bg-slate-50 read-only:text-slate-500 focus:border-[#286EF2] focus:outline-none"
+          />
+        </label>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+          Role
+          <select
+            value={role}
+            onChange={(e) => {
+              const next = e.target.value as StaffRole;
+              setRole(next);
+              setAccess(DEFAULT_ACCESS[next]);
+              setError('');
+            }}
+            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold normal-case tracking-normal text-slate-800"
+          >
+            <option value="admin">Admin</option>
+            <option value="kasir">Kasir</option>
+          </select>
+        </label>
+
+        <fieldset>
+          <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">Hak akses</legend>
+          <div className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200">
+            {ACCESS_GROUPS.map((group) => (
+              <label key={group.key} className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  checked={access.includes(group.key)}
+                  onChange={(e) => {
+                    setAccess((current) =>
+                      e.target.checked ? [...current, group.key] : current.filter((key) => key !== group.key)
+                    );
+                    setError('');
+                  }}
+                  className="mt-0.5 h-4 w-4 accent-[#286EF2]"
+                />
+                <span>
+                  <span className="block text-sm font-bold text-slate-800">{group.label}</span>
+                  <span className="block text-xs text-slate-500">{group.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">
+            Selalu khusus Manajer: akun staf, pembagian hasil, rekening pencairan, dan pengajuan data resmi.
+          </p>
+        </fieldset>
+      </div>
+
+      {error && <Alert tone="error">{error}</Alert>}
+      <button type="submit" className={primaryClass}>
+        {initial ? 'Simpan' : 'Kirim Undangan'}
+      </button>
+    </form>
+  );
+}
+
+function EmailPreview({ record, destinationName, onBack }: { record: StaffRecord; destinationName: string; onBack: () => void }) {
+  const registered = !!findTraveler(record.email);
+  return (
+    <div className="flex max-w-xl flex-col gap-5">
+      <BackButton onClick={onBack} />
+      <Alert tone="warning" title="Simulasi: email tidak benar-benar dikirim">
+        Di bawah ini pratinjaunya. Staf menerima undangan dengan login ke web memakai email tersebut.
+      </Alert>
+      <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
+        <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs text-slate-500">
+          <p className="flex items-center gap-1.5">
+            <Mail className="h-3.5 w-3.5" /> Kepada: <b className="text-slate-800">{record.email}</b>
+          </p>
+          <p className="mt-1">Subjek: Undangan menjadi {ROLE_LABEL[record.role]} di {destinationName}</p>
+        </div>
+        <div className="space-y-3 p-5 text-sm text-slate-700">
+          <p>Halo,</p>
+          <p>
+            Kamu diundang menjadi <b>{ROLE_LABEL[record.role]}</b> di <b>{destinationName}</b>.
+          </p>
+          <p className="inline-block rounded-xl bg-[#286EF2] px-4 py-2 text-xs font-bold text-white">Buka undangan</p>
+          <p>
+            {registered
+              ? 'Masuk ke web pengelola dengan akun Xploria kamu, lalu pilih Terima atau Tolak.'
+              : 'Belum punya akun? Daftar di aplikasi Xploria dengan email ini, lalu masuk ke web pengelola.'}
+          </p>
+          <p className="text-xs text-slate-400">
+            Berlaku {INVITE_DAYS} hari, sampai {inviteExpiresAt(record).toLocaleDateString('id-ID', { dateStyle: 'long' })}.
+          </p>
+        </div>
+      </article>
     </div>
   );
 }

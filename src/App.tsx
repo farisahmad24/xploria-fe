@@ -19,10 +19,21 @@ import BookingCalendarView from '@/components/calendar/BookingCalendarView';
 import LoginPage from '@/components/auth/LoginPage';
 import MitraRegistrationPage from '@/components/auth/MitraRegistrationPage';
 import MitraStatusPage from '@/components/auth/MitraStatusPage';
+import StaffGatewayPage from '@/components/auth/StaffGatewayPage';
+import StaffHome from '@/components/dashboard/StaffHome';
 import SuperAdminPortal from '@/components/super-admin/SuperAdminPortal';
 import ProfilePage from '@/components/profile/ProfilePage';
 import BugReportPage from '@/components/bug-report/BugReportPage';
-import { endMitraSession, readMitraAccountInfo, startMitraSession, useSessionProfile } from '@/lib/profile';
+import {
+  endMitraSession,
+  endStaffSession,
+  readMitraAccountInfo,
+  startMitraSession,
+  useSessionProfile,
+} from '@/lib/profile';
+import { allowedMenus, navigationFor } from '@/lib/staff';
+import { beginStaffSession, useCurrentStaff } from '@/lib/staffSession';
+import type { AccessKey } from '@/types/staff';
 import { findRegistrationByEmail } from '@/lib/mitraRegistration';
 import {
   formatLocation,
@@ -34,7 +45,7 @@ import {
   useOwnPlace,
 } from '@/lib/places';
 
-import { destinationStore, expenseStore, reviewStore, shareStore, staffStore } from '@/lib/accountData';
+import { destinationStore, expenseStore, reviewStore, shareStore } from '@/lib/accountData';
 import { buildCategoryStats, buildDashboardStats } from '@/lib/stats';
 import {
   readBookings,
@@ -57,6 +68,7 @@ import type { UserRole } from '@/types/roles';
 import type { Booking, BookingDraft, ValidationResult } from '@/types/ticket';
 
 const ROLE_STORAGE_KEY = 'ePloria_active_role';
+const NO_ACCESS: AccessKey[] = [];
 
 function App() {
   // State Login Dummy: check localStorage or start as null (LoginPage)
@@ -70,9 +82,7 @@ function App() {
 
   const [activeNav, setActiveNav] = useState<string>(() => {
     const saved = localStorage.getItem(ROLE_STORAGE_KEY);
-    if (saved === 'Manajer') return 'mo-dash';
-    if (saved === 'admin') return 'admin-dash';
-    if (saved === 'kasir') return 'kasir-dash';
+    if (saved === 'Manajer' || saved === 'admin' || saved === 'kasir') return 'mo-dash';
     if (saved === 'superadmin') return 'validasi-mitra';
     return 'mo-dash';
   });
@@ -80,7 +90,10 @@ function App() {
   // Tampilan sebelum login: halaman masuk, form pengajuan mitra, atau status pengajuan
   // `email` pada 'register' diisi saat ajukan ulang, agar form terisi data sebelumnya.
   const [authView, setAuthView] = useState<
-    { page: 'login' } | { page: 'register'; email?: string } | { page: 'status'; email: string }
+    | { page: 'login' }
+    | { page: 'register'; email?: string }
+    | { page: 'status'; email: string }
+    | { page: 'staff'; email: string }
   >({ page: 'login' });
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,7 +106,6 @@ function App() {
   const bookings = useBookings();
   const categories = useCategories();
   const tickets = useTicketTypes();
-  const staffList = staffStore.use();
   const expenses = expenseStore.use();
   const revenueShares = shareStore.use();
   const storedDestination = destinationStore.use();
@@ -114,6 +126,23 @@ function App() {
     [bookings, tickets, categories]
   );
 
+  // Staf: hak akses dibaca langsung dari daftar staf, sehingga perubahan Manajer segera berlaku.
+  const isStaff = currentRole === 'admin' || currentRole === 'kasir';
+  const staffRecord = useCurrentStaff(currentRole);
+  const access = staffRecord?.access ?? NO_ACCESS;
+  const can = (key: AccessKey) => currentRole === 'Manajer' || access.includes(key);
+  const seesTransactions = can('loket') || can('laporan');
+
+  // Staf yang dinonaktifkan atau dihapus langsung keluar.
+  const revoked = isStaff && staffRecord?.status !== 'active';
+  useEffect(() => {
+    if (!revoked) return;
+    localStorage.removeItem(ROLE_STORAGE_KEY);
+    endStaffSession();
+    setCurrentRole(null);
+    showToast('Akses stafmu sudah tidak aktif.', 'warning');
+  }, [revoked, showToast]);
+
   // Profil sesi (default + perubahan dari modal "Profil Saya")
   const sessionProfile = useSessionProfile(currentRole);
 
@@ -133,10 +162,7 @@ function App() {
   const handleLogin = (role: UserRole) => {
     setCurrentRole(role);
     localStorage.setItem(ROLE_STORAGE_KEY, role);
-    if (role === 'Manajer') setActiveNav('mo-dash');
-    else if (role === 'admin') setActiveNav('admin-dash');
-    else if (role === 'kasir') setActiveNav('kasir-dash');
-    else if (role === 'superadmin') setActiveNav('validasi-mitra');
+    setActiveNav(role === 'superadmin' ? 'validasi-mitra' : 'mo-dash');
     showToast(`Berhasil login sebagai ${roleProfiles[role].title}`);
   };
 
@@ -146,6 +172,7 @@ function App() {
     setConfirmLogout(false);
     localStorage.removeItem(ROLE_STORAGE_KEY);
     endMitraSession();
+    endStaffSession();
     setCurrentRole(null);
     setActiveNav('');
     showToast('Anda telah logout dari sesi.', 'info');
@@ -250,6 +277,18 @@ function App() {
             onLogin={handleLogin}
             onRegister={() => setAuthView({ page: 'register' })}
             onShowStatus={showStatus}
+            onShowStaffGate={(email) => setAuthView({ page: 'staff', email })}
+          />
+        )}
+        {authView.page === 'staff' && (
+          <StaffGatewayPage
+            email={authView.email}
+            onAccept={(record) => {
+              handleLogin(beginStaffSession(record, false));
+              showLogin();
+            }}
+            onBackToLogin={showLogin}
+            onRegisterMitra={() => setAuthView({ page: 'register' })}
           />
         )}
         {authView.page === 'register' && (
@@ -280,6 +319,15 @@ function App() {
 
   // Determine which view to render based on activeNav
   const renderMainContent = () => {
+    // Staf hanya bisa membuka menu sesuai hak aksesnya.
+    const ownPages = [PROFILE_NAV_ID[currentRole], BUG_NAV_ID[currentRole]];
+    if (isStaff && !allowedMenus(access).has(activeNav) && !ownPages.includes(activeNav)) {
+      return null;
+    }
+    if (activeNav === 'mo-dash' && isStaff && !seesTransactions) {
+      return <StaffHome groups={navigationFor(currentRole, access).groups} onSelect={handleNavSelect} />;
+    }
+
     // 0. PROFIL SAYA (halaman dalam Dashboard, bukan popup)
     if (activeNav === PROFILE_NAV_ID[currentRole]) {
       return <ProfilePage role={currentRole} onToast={showToast} />;
@@ -333,13 +381,7 @@ function App() {
             <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
               <MiniCalendar
                 bookings={bookings}
-                onNavigateToCalendar={
-                  currentRole === 'kasir'
-                    ? () => handleNavSelect('kasir-dash-calendar')
-                    : currentRole === 'Manajer'
-                      ? () => handleNavSelect('mo-tiket-calendar')
-                      : () => handleNavSelect('admin-tiket-calendar')
-                }
+                onNavigateToCalendar={can('loket') ? () => handleNavSelect('mo-tiket-calendar') : undefined}
               />
             </div>
           </div>
@@ -377,7 +419,7 @@ function App() {
     }
 
     // Penjualan Online: Manajer & Admin; rekening hanya bisa diubah Manajer
-    if ((activeNav === 'mo-tiket-online' || activeNav === 'admin-tiket-online') && currentRole !== 'kasir') {
+    if (activeNav === 'mo-tiket-online' && can('tiket')) {
       return (
         <OnlineSalesView
           canEditBank={currentRole === 'Manajer'}
@@ -406,7 +448,7 @@ function App() {
           onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="kelola-tiket"
-          currentRole={currentRole}
+          currentRole={can('tiket') ? 'Manajer' : 'kasir'}
           cashierName={sessionProfile?.userName ?? 'Kasir Loket'}
         />
       );
@@ -425,7 +467,7 @@ function App() {
           onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="kategori"
-          currentRole={currentRole}
+          currentRole={can('tiket') ? 'Manajer' : 'kasir'}
           cashierName={sessionProfile?.userName ?? 'Kasir Loket'}
         />
       );
@@ -450,7 +492,7 @@ function App() {
           onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="pesan"
-          currentRole={currentRole}
+          currentRole={can('tiket') ? 'Manajer' : 'kasir'}
           cashierName={sessionProfile?.userName ?? 'Kasir Loket'}
         />
       );
@@ -473,7 +515,7 @@ function App() {
           onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="validasi"
-          currentRole={currentRole}
+          currentRole={can('tiket') ? 'Manajer' : 'kasir'}
           cashierName={sessionProfile?.userName ?? 'Kasir Loket'}
         />
       );
@@ -497,7 +539,7 @@ function App() {
           onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="rekap-close-order"
-          currentRole={currentRole}
+          currentRole={can('tiket') ? 'Manajer' : 'kasir'}
           cashierName={sessionProfile?.userName ?? 'Kasir Loket'}
         />
       );
@@ -520,7 +562,7 @@ function App() {
           onUpdateCategories={saveCategories}
           onToast={showToast}
           initialTab="riwayat"
-          currentRole={currentRole}
+          currentRole={can('tiket') ? 'Manajer' : 'kasir'}
           cashierName={sessionProfile?.userName ?? 'Kasir Loket'}
         />
       );
@@ -688,11 +730,7 @@ function App() {
     // 6. MANAJEMEN AKUN
     if (activeNav === 'mo-akun' || activeNav === 'mo-staff-accounts') {
       return (
-        <StaffManagementView
-          staffList={staffList}
-          onUpdateStaff={staffStore.save}
-          onToast={showToast}
-        />
+        <StaffManagementView destinationName={destinationInfo.name} onToast={showToast} />
       );
     }
 
@@ -708,6 +746,7 @@ function App() {
     <div className="flex min-h-screen bg-[#E6F2FD] print:bg-white print:block">
       <Sidebar
         currentRole={currentRole}
+        access={access}
         activeId={activeNav}
         onSelect={handleNavSelect}
         onLogout={requestLogout}
@@ -719,13 +758,14 @@ function App() {
       <div className="flex min-w-0 flex-1 flex-col print:block print:w-full print:p-0">
         <Header
           currentRole={currentRole}
+          access={access}
           query={query}
           onQueryChange={setQuery}
           onOpenMenu={() => setMenuOpen(true)}
           onOpenProfile={openProfile}
           onOpenBugReport={openBugReport}
           onLogout={requestLogout}
-          bookings={bookings}
+          bookings={seesTransactions ? bookings : []}
           onNavSelect={handleNavSelect}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={() => setSidebarCollapsed((c) => !c)}

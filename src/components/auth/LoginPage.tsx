@@ -4,24 +4,31 @@ import Alert from '@/components/common/Alert';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import { findRegistrationByEmail, getReview } from '@/lib/mitraRegistration';
 import {
+  DEFAULT_PASSWORD,
   endMitraSession,
+  endStaffSession,
   findRoleByEmail,
   getChangedMitraPasswordHash,
+  getChangedStaffPasswordHash,
   hashPassword,
   startMitraSession,
   verifyPassword,
 } from '@/lib/profile';
+import { beginStaffSession } from '@/lib/staffSession';
+import { findStaffByEmail, findTraveler } from '@/lib/staff';
 import type { UserRole } from '@/types/roles';
 
 type LoginPageProps = {
   onLogin: (role: UserRole) => void;
   onRegister: () => void;
   onShowStatus: (email: string) => void;
+  /** Akun wisatawan yang belum menjadi staf aktif (undangan / penjelasan). */
+  onShowStaffGate: (email: string) => void;
 };
 
 const WRONG_CREDENTIALS = 'Email atau password salah.';
 
-export default function LoginPage({ onLogin, onRegister, onShowStatus }: LoginPageProps) {
+export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowStaffGate }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -32,15 +39,37 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus }: LoginPa
   /** Mengembalikan pesan galat, atau '' jika berhasil masuk. Simulasi: belum ada backend. */
   const signIn = async (): Promise<string> => {
     endMitraSession();
+    endStaffSession();
     const role = findRoleByEmail(email);
     if (role) {
       if (!(await verifyPassword(role, password))) return WRONG_CREDENTIALS;
+      if (role === 'admin' || role === 'kasir') {
+        // Akun contoh staf mengikuti pengaturan Manajer.
+        const record = findStaffByEmail(`${role}.wisata1@xploria.com`);
+        if (record?.status !== 'active') return 'Akses stafmu tidak aktif. Hubungi Manajer tempat wisata.';
+        onLogin(beginStaffSession(record, true));
+        return '';
+      }
       onLogin(role);
       return '';
     }
 
     const registration = findRegistrationByEmail(email);
-    if (!registration) return WRONG_CREDENTIALS;
+    if (!registration) {
+      const traveler = findTraveler(email);
+      if (!traveler) return WRONG_CREDENTIALS;
+      const expected = getChangedStaffPasswordHash(traveler.email) ?? (await hashPassword(DEFAULT_PASSWORD));
+      if ((await hashPassword(password)) !== expected) return WRONG_CREDENTIALS;
+      if (!traveler.verified) return 'Email akun ini belum diverifikasi. Verifikasi lewat aplikasi Xploria dulu.';
+      const record = findStaffByEmail(traveler.email);
+      const owner = record && findRegistrationByEmail(record.placeAccount);
+      if (record?.status === 'active' && owner && getReview(owner).status !== 'ACTIVE') {
+        return 'Akun tempat wisata ini sedang tidak aktif. Hubungi Manajer.';
+      }
+      if (record?.status === 'active') onLogin(beginStaffSession(record, false));
+      else onShowStaffGate(traveler.email);
+      return '';
+    }
     if (!registration.passwordHash) {
       return 'Pengajuan ini dibuat sebelum password disimpan. Silakan ajukan ulang.';
     }

@@ -339,7 +339,7 @@ export default function ProfilePage({ role, onToast }: ProfilePageProps) {
                   <Field
                     label="Email"
                     error={profileErrors.email}
-                    hint={session.destinationName ? 'Email pengajuan mitra tidak bisa diubah.' : undefined}
+                    hint={session.destinationName ? 'Email akun tidak bisa diubah.' : undefined}
                   >
                     <input
                       type="email"

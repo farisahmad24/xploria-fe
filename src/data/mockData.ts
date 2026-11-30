@@ -3,66 +3,8 @@ import type {
   DestinationInfo,
   OperationalExpense,
   RevenueShareItem,
-  StaffMember,
   VisitorReview,
 } from '@/types/roles';
-
-export const initialStaffMembers: StaffMember[] = [
-  {
-    id: 'st-01',
-    name: 'Manajer Wisata 1',
-    email: 'wisata1@xploria.com',
-    phone: '0812-3456-7890',
-    role: 'Manager Operasional',
-    status: 'aktif',
-    joinedDate: '15 Jan 2024',
-  },
-  {
-    id: 'st-02',
-    name: 'Admin Wisata 1',
-    email: 'admin.wisata1@xploria.com',
-    phone: '0813-9876-5432',
-    role: 'Admin Manajer',
-    status: 'aktif',
-    joinedDate: '01 Mar 2024',
-  },
-  {
-    id: 'st-03',
-    name: 'Kasir Wisata 1',
-    email: 'kasir.wisata1@xploria.com',
-    phone: '0856-1122-3344',
-    role: 'Petugas Kasir Tiket',
-    status: 'aktif',
-    joinedDate: '10 Mei 2024',
-  },
-  {
-    id: 'st-04',
-    name: 'Kasir 2 Wisata 1',
-    email: 'kasir2.wisata1@xploria.com',
-    phone: '0878-5566-7788',
-    role: 'Petugas Kasir Tiket',
-    status: 'aktif',
-    joinedDate: '01 Jun 2024',
-  },
-  {
-    id: 'st-05',
-    name: 'Petugas Gerbang Wisata 1',
-    email: 'gerbang.wisata1@xploria.com',
-    phone: '0819-2233-4455',
-    role: 'Petugas Validasi Lapangan',
-    status: 'aktif',
-    joinedDate: '15 Jul 2024',
-  },
-  {
-    id: 'st-06',
-    name: 'Kasir 3 Wisata 1',
-    email: 'kasir3.wisata1@xploria.com',
-    phone: '0821-4455-6677',
-    role: 'Petugas Kasir Tiket',
-    status: 'nonaktif',
-    joinedDate: '20 Agu 2024',
-  },
-];
 
 export const initialRevenueShare: RevenueShareItem[] = [
   {

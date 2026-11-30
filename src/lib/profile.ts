@@ -44,11 +44,42 @@ const readMitraSession = (role: UserRole) =>
 
 export const DEMO_ACCOUNT = 'demo';
 
+// ─── Sesi staf ────────────────────────────────────────────────────────────
+// Staf memakai akunnya sendiri, tetapi datanya milik tempat wisata yang mengundang.
+
+const STAFF_SESSION_KEY = 'xploria:staff-session';
+
+export type StaffSession = {
+  email: string;
+  fullName: string;
+  phone: string;
+  placeAccount: string;
+  destinationName?: string;
+  /** Akun contoh admin / kasir: profilnya tetap memakai kunci per role. */
+  isDemoLogin: boolean;
+};
+
+export const startStaffSession = (session: StaffSession) => writeStored(STAFF_SESSION_KEY, session);
+export const endStaffSession = () => writeStored(STAFF_SESSION_KEY, null);
+export const readStaffSessionInfo = () => readStored<StaffSession | null>(STAFF_SESSION_KEY, null);
+
+const isStaffRole = (role: UserRole) => role === 'admin' || role === 'kasir';
+/** Identitas pribadi staf non-contoh, atau null. */
+const personalStaff = (role: UserRole, session: StaffSession | null) =>
+  isStaffRole(role) && session && !session.isDemoLogin ? session : null;
+
+const staffProfileKey = (email: string) => `${PROFILE_KEY_PREFIX}staff_${email}`;
+
+/** Hash password akun staf / wisatawan yang sudah diganti lewat "Profil Saya", atau null. */
+export const getChangedStaffPasswordHash = (email: string) =>
+  readStored<StoredProfile | null>(staffProfileKey(email), null)?.passwordHash ?? null;
+
 /** Mitra yang sedang login, atau null untuk akun demo. */
 export const readMitraAccountInfo = () => readStored<MitraSession | null>(MITRA_SESSION_KEY, null);
 
-/** Pemisah data per akun: 'demo' untuk akun contoh, email untuk mitra. */
-export const readAccountId = () => readMitraAccountInfo()?.email ?? DEMO_ACCOUNT;
+/** Pemisah data per tempat: 'demo' untuk akun contoh, email manajer untuk mitra dan stafnya. */
+export const readAccountId = () =>
+  readStaffSessionInfo()?.placeAccount ?? readMitraAccountInfo()?.email ?? DEMO_ACCOUNT;
 
 /** Hash password mitra yang sudah diganti lewat "Profil Saya", atau null. */
 export const getChangedMitraPasswordHash = (email: string) =>
@@ -61,6 +92,8 @@ const toUsername = (email: string) => {
 };
 
 const profileKey = (role: UserRole) => {
+  const staff = personalStaff(role, readStaffSessionInfo());
+  if (staff) return staffProfileKey(staff.email);
   const mitra = readMitraSession(role);
   return mitra ? mitraProfileKey(mitra.email) : demoProfileKey(role);
 };
@@ -74,7 +107,7 @@ export function getStoredProfile(role: UserRole): StoredProfile | null {
 /** Menggabungkan patch ke profil tersimpan. Mengembalikan false jika penyimpanan gagal. */
 export function saveStoredProfile(role: UserRole, patch: Partial<StoredProfile>): boolean {
   const current = getStoredProfile(role);
-  const defaults = buildSessionProfile(role, null, readMitraSession(role));
+  const defaults = buildSessionProfile(role, null, readMitraSession(role), readStaffSessionInfo());
   const next: StoredProfile = {
     fullName: defaults.userName,
     username: defaults.username,
@@ -93,24 +126,26 @@ export function saveStoredProfile(role: UserRole, patch: Partial<StoredProfile>)
 export function buildSessionProfile(
   role: UserRole,
   stored: StoredProfile | null,
-  mitra: MitraSession | null = null
+  mitra: MitraSession | null = null,
+  staff: StaffSession | null = null
 ): SessionProfile {
   const base = roleProfiles[role];
-  const account = mitra
-    ? { username: toUsername(mitra.email), email: mitra.email }
+  const person = mitra ?? personalStaff(role, staff);
+  const account = person
+    ? { username: toUsername(person.email), email: person.email }
     : DEFAULT_ACCOUNT[role];
-  const userName = stored?.fullName || mitra?.fullName || base.userName;
+  const userName = stored?.fullName || person?.fullName || base.userName;
   return {
     role,
     userName,
     username: stored?.username || account.username,
     email: stored?.email || account.email,
-    phone: stored?.phone ?? mitra?.phone ?? '',
+    phone: stored?.phone ?? person?.phone ?? '',
     avatarDataUrl: stored?.avatarDataUrl ?? null,
     avatarText: userName === base.userName ? base.avatarText : getInitials(userName),
     title: base.title,
     userRoleName: base.userRoleName,
-    destinationName: mitra?.destinationName,
+    destinationName: person?.destinationName,
   };
 }
 
@@ -132,8 +167,12 @@ export function useSessionProfile(role: UserRole | null): SessionProfile | null;
 export function useSessionProfile(role: UserRole | null): SessionProfile | null {
   const session = useStoredValue<MitraSession | null>(MITRA_SESSION_KEY, null);
   const mitra = role === 'Manajer' ? session : null;
+  const staff = useStoredValue<StaffSession | null>(STAFF_SESSION_KEY, null);
   const stored = useStoredValue<StoredProfile | null>(role ? profileKey(role) : NO_ROLE_KEY, null);
-  return useMemo(() => (role ? buildSessionProfile(role, stored, mitra) : null), [role, stored, mitra]);
+  return useMemo(
+    () => (role ? buildSessionProfile(role, stored, mitra, staff) : null),
+    [role, stored, mitra, staff]
+  );
 }
 
 // ─── Password ─────────────────────────────────────────────────────────────

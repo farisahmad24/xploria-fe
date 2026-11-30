@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   ChevronDown,
   LogOut,
@@ -6,12 +6,15 @@ import {
   X,
 } from 'lucide-react';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
-import { rolesNavigation } from '@/data/rolesNavData';
+import { navigationFor } from '@/lib/staff';
+import type { AccessKey } from '@/types/staff';
 import { useSessionProfile } from '@/lib/profile';
 import type { NavGroup, NavSubItem, UserRole } from '@/types/roles';
 
 type SidebarProps = {
   currentRole: UserRole;
+  /** Hak akses staf; diabaikan untuk Manajer. */
+  access: AccessKey[];
   activeId: string;
   onSelect: (id: string, label: string) => void;
   onLogout: () => void;
@@ -23,6 +26,7 @@ type SidebarProps = {
 
 export default function Sidebar({
   currentRole,
+  access,
   activeId,
   onSelect,
   onLogout,
@@ -30,7 +34,7 @@ export default function Sidebar({
   onClose,
   collapsed = false,
 }: SidebarProps) {
-  const navConfig = rolesNavigation[currentRole];
+  const navConfig = useMemo(() => navigationFor(currentRole, access), [currentRole, access]);
   const profile = useSessionProfile(currentRole);
 
   const hideWhenCollapsed = collapsed ? 'lg:hidden' : '';
@@ -38,7 +42,7 @@ export default function Sidebar({
   // ── Accordion state: track which group is currently expanded ─────────────
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(() => {
     // Auto-expand the group that contains the initial activeId
-    for (const group of rolesNavigation[currentRole].groups) {
+    for (const group of navConfig.groups) {
       if (group.items.length > 0) {
         if (group.items.some((item) => item.id === activeId) || group.id === activeId) {
           return group.id;

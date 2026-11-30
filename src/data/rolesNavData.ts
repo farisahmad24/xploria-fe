@@ -2,13 +2,11 @@ import {
   BarChart2,
   CalendarDays,
   Coins,
-  FileSearch,
   FileSpreadsheet,
   Globe,
   History,
   Layers,
   Printer,
-  QrCode,
   Receipt,
   ScanLine,
   TrendingDown,
@@ -146,82 +144,7 @@ export const rolesNavigation: Record<UserRole, RoleNavConfig> = {
     ],
   },
 
-  // ─── ADMIN  ───────────────────────────────────────────────
-  admin: {
-    role: 'admin',
-    roleTitle: 'ADMIN ',
-    groups: [
-      {
-        id: 'admin-dash',
-        title: 'Dasbor',
-        icon: DashboardIcon,
-        items: [],
-      },
-      {
-        id: 'admin-destinasi',
-        title: 'Profil Destinasi Wisata',
-        icon: ProfileIcon,
-        items: [],
-      },
-      {
-        id: 'admin-tiket',
-        title: 'Tiketing & Transaksi',
-        icon: TicketIcon,
-        items: [
-          { id: 'admin-tiket-categories', label: 'Kategori Tiket', icon: Layers },
-          { id: 'admin-tiket-manage', label: 'Mengelola Tiket', icon: Wrench },
-          { id: 'admin-tiket-online', label: 'Penjualan Online', icon: Globe },
-          { id: 'admin-tiket-sales', label: 'Penjualan / Pesan', icon: SlantedTicket },
-          { id: 'admin-tiket-validate', label: 'Validasi Tiket', icon: ScanLine },
-          { id: 'admin-tiket-history', label: 'Riwayat Penjualan', icon: History },
-          { id: 'admin-tiket-calendar', label: 'Kalender Jadwal Mendatang', icon: CalendarDays },
-          { id: 'admin-tiket-closeorder', label: 'Rekap & Close Order', icon: Receipt },
-        ],
-      },
-      {
-        id: 'admin-dest-reviews',
-        title: 'Ulasan & Pengaduan',
-        icon: FeedbackIcon,
-        items: [],
-      },
-      {
-        id: 'admin-laporan',
-        title: 'Manajemen Data & Laporan',
-        icon: ReportIcon,
-        items: [
-          { id: 'admin-report-visitors-cat', label: 'Kategori Pengunjung', icon: Users },
-          { id: 'admin-report-finance', label: 'Laporan Keuangan', icon: Wallet },
-          { id: 'admin-report-expenses', label: 'Pengeluaran Operasional', icon: TrendingDown },
-          { id: 'admin-report-tickets', label: 'Penjualan Tiket', icon: FileSpreadsheet },
-          { id: 'admin-report-print', label: 'Cetak Laporan', icon: Printer },
-        ],
-      },
-    ],
-  },
-
-  // ─── KASIR / LOKET TIKET ──────────────────────────────────────────────────
-  kasir: {
-    role: 'kasir',
-    roleTitle: 'KASIR / LOKET TIKET',
-    groups: [
-      {
-        id: 'kasir-dash',
-        title: 'Dasbor',
-        icon: DashboardIcon,
-        items: [],
-      },
-      {
-        id: 'kasir-tiket',
-        title: 'Tiketing & Transaksi',
-        icon: TicketIcon,
-        items: [
-          { id: 'kasir-tiket-sales', label: 'Penjualan Tiket', icon: SlantedTicket },
-          { id: 'kasir-tiket-validate', label: 'Validasi Tiket', icon: QrCode },
-          { id: 'kasir-tiket-history', label: 'Riwayat Penjualan', icon: History },
-          { id: 'kasir-dash-calendar', label: 'Kalender Jadwal Mendatang', icon: CalendarDays },
-          { id: 'kasir-dash-rekap', label: 'Laporan Keuangan & Rekapitulasi', icon: FileSearch },
-        ],
-      },
-    ],
-  },
+  // Menu staf disusun dari menu Manajer sesuai hak akses (lib/staff.ts).
+  admin: { role: 'admin', roleTitle: 'ADMIN', groups: [] },
+  kasir: { role: 'kasir', roleTitle: 'KASIR', groups: [] },
 };

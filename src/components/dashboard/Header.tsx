@@ -16,13 +16,16 @@ import {
 } from 'lucide-react';
 import SlantedTicket from '@/components/common/SlantedTicket';
 import ProfileAvatar from '@/components/common/ProfileAvatar';
-import { rolesNavigation } from '@/data/rolesNavData';
+import { navigationFor } from '@/lib/staff';
+import type { AccessKey } from '@/types/staff';
 import { useSessionProfile } from '@/lib/profile';
 import type { UserRole } from '@/types/roles';
 import type { Booking } from '@/types/ticket';
 
 type HeaderProps = {
   currentRole: UserRole;
+  /** Hak akses staf; diabaikan untuk Manajer. */
+  access: AccessKey[];
   query: string;
   onQueryChange: (value: string) => void;
   onOpenMenu: () => void;
@@ -89,6 +92,7 @@ const STATUS_LABEL: Record<string, string> = {
 // ─── Component ────────────────────────────────────────────────────
 export default function Header({
   currentRole,
+  access,
   query,
   onQueryChange,
   onOpenMenu,
@@ -123,7 +127,7 @@ export default function Header({
     const out: SearchResult[] = [];
 
     // 1. Menu items from sidebar nav for current role
-    const navConfig = rolesNavigation[currentRole];
+    const navConfig = navigationFor(currentRole, access);
     for (const group of navConfig.groups) {
       if (!group.items || group.items.length === 0) {
         if (group.title.toLowerCase().includes(q)) {
@@ -171,7 +175,7 @@ export default function Header({
     }
 
     return out.slice(0, 10);
-  }, [query, currentRole, bookings]);
+  }, [query, currentRole, access, bookings]);
 
   // ── Close on outside click ────────────────────────────────────────
   useEffect(() => {
@@ -206,9 +210,7 @@ export default function Header({
     if (result.kind === 'menu' && onNavSelect) {
       onNavSelect(result.id);
     } else if (result.kind === 'mendatang' && onNavSelect) {
-      if (currentRole === 'admin') onNavSelect('admin-tiket-history');
-      else if (currentRole === 'kasir') onNavSelect('kasir-tiket-history');
-      else onNavSelect('mo-tiket-sales');
+      onNavSelect(currentRole === 'Manajer' ? 'mo-tiket-sales' : 'mo-tiket-history');
     }
     setSearchFocused(false);
     onQueryChange('');

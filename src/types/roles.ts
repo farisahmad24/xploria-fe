@@ -44,12 +44,18 @@ export type VisitorCategoryStat = {
   color: string;
 };
 
-export type RevenueShareItem = {
+export type RevenueShareRecipient = {
   id: string;
   entity: string;
   sharePercentage: number;
-  status: 'Disetujui' | 'Diproses' | 'Ditransfer';
-  period: string;
+};
+
+export type RevenueShareConfig = {
+  /** Dibagi dari pendapatan kotor atau laba setelah pengeluaran. */
+  basis: 'kotor' | 'bersih';
+  recipients: RevenueShareRecipient[];
+  /** Per bulan ('YYYY-MM'), lalu per id penerima. */
+  transfers: Record<string, Record<string, { at: string; amount: number }>>;
 };
 
 export type OperationalExpense = {

@@ -38,14 +38,14 @@ const CASES: Spec[] = [
   { visit: -1, bought: -1, hour: 16, gate: 'none', channel: 'online', quantities: { 'tkt-005': 2 } },
 ];
 
-// Riwayat sebulan ke belakang untuk grafik dan laporan. Sengaja tidak setiap hari
+// Riwayat setahun ke belakang untuk grafik dan laporan. Sengaja tidak setiap hari
 // ada transaksi: akhir pekan ramai, hari kerja hanya sesekali, sisanya kosong.
 const hasVisitors = (daysAgo: number) => {
   const weekday = demoDay(-daysAgo).getDay();
   return daysAgo <= 2 || weekday === 0 || weekday === 6 || daysAgo % 9 === 0;
 };
 
-const HISTORY: Spec[] = Array.from({ length: 29 }, (_, index) => index + 1)
+const HISTORY: Spec[] = Array.from({ length: 364 }, (_, index) => index + 1)
   .filter(hasVisitors)
   .flatMap((daysAgo) =>
   Array.from({ length: 1 + ((daysAgo * 7) % 3) }, (_, n): Spec => {
@@ -71,6 +71,7 @@ function build(spec: Spec, index: number): Booking {
   const visitDate = demoIso(spec.visit);
   const datePart = demoIso(spec.bought).replace(/-/g, '');
   const sequence = String(index + 1).padStart(3, '0');
+  // Nomor id tetap unik walau lebih dari 999 transaksi.
   const sameDay = spec.visit === spec.bought;
   const code = `${sameDay ? 'TK-TODAY' : 'TK-BOOK'}-${datePart}-${sequence}`;
 

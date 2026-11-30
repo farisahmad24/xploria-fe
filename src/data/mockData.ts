@@ -2,47 +2,49 @@ import { demoIso, demoLabel } from '@/data/demoClock';
 import type {
   DestinationInfo,
   OperationalExpense,
-  RevenueShareItem,
+  RevenueShareConfig,
   VisitorReview,
 } from '@/types/roles';
 
-export const initialRevenueShare: RevenueShareItem[] = [
-  {
-    id: 'rs-1',
-    entity: 'Manajer Desa Wisata (BUMDes)',
-    sharePercentage: 40,
-        status: 'Disetujui',
-    period: 'Seluruh periode',
-  },
-  {
-    id: 'rs-2',
-    entity: 'Manajemen Operasional Wisata',
-    sharePercentage: 35,
-    status: 'Diproses',
-    period: 'Seluruh periode',
-  },
-  {
-    id: 'rs-3',
-    entity: 'Dana Pemeliharaan & Konservasi',
-    sharePercentage: 15,
-    status: 'Disetujui',
-    period: 'Seluruh periode',
-  },
-  {
-    id: 'rs-4',
-    entity: 'Kas Pemberdayaan Warga Lokal',
-    sharePercentage: 10,
-    status: 'Ditransfer',
-    period: 'Seluruh periode',
-  },
-];
+export const initialRevenueShare: RevenueShareConfig = {
+  basis: 'kotor',
+  recipients: [
+    { id: 'rs-1', entity: 'Manajer Desa Wisata (BUMDes)', sharePercentage: 40 },
+    { id: 'rs-2', entity: 'Manajemen Operasional Wisata', sharePercentage: 35 },
+    { id: 'rs-3', entity: 'Dana Pemeliharaan & Konservasi', sharePercentage: 15 },
+    { id: 'rs-4', entity: 'Kas Pemberdayaan Warga Lokal', sharePercentage: 10 },
+  ],
+  transfers: {},
+};
+
+/** Pengeluaran rutin bulan-bulan sebelumnya, agar laporan tahunan terisi dan tetap berlaba. */
+const monthlyExpenses: OperationalExpense[] = Array.from({ length: 11 }, (_, i) => i + 1).flatMap((month) =>
+  (
+    [
+      ['Gaji & Honor Staf', 'Honor petugas kebersihan & keamanan', 750000, 0],
+      ['Listrik & Utilitas', 'Tagihan listrik pantai dan pos tiket', 350000, 4],
+      ['Kebersihan & Lingkungan', 'Perlengkapan kebersihan', 150000, 9],
+    ] as const
+  ).map(([category, description, amount, shift], n) => {
+    const offset = -(month * 30 + 3 + shift);
+    return {
+      id: `exp-m${month}-${n}`,
+      category,
+      description,
+      amount,
+      date: demoLabel(offset),
+      isoDate: demoIso(offset),
+      approvedBy: 'Manajer Wisata 1',
+    };
+  })
+);
 
 export const initialOperationalExpenses: OperationalExpense[] = [
   {
     id: 'exp-1',
     category: 'Gaji & Honor Staf',
     description: 'Honor petugas kebersihan & keamanan loket minggu ke-1',
-    amount: 8500000,
+    amount: 750000,
     date: demoLabel(-3),
     isoDate: demoIso(-3),
     approvedBy: 'Manajer Wisata 1',
@@ -51,7 +53,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     id: 'exp-2',
     category: 'Listrik & Utilitas',
     description: 'Tagihan PLN penerangan pantai dan pos tiket',
-    amount: 2350000,
+    amount: 350000,
     date: demoLabel(-8),
     isoDate: demoIso(-8),
     approvedBy: 'Manajer Wisata 1',
@@ -60,7 +62,7 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     id: 'exp-3',
     category: 'Kebersihan & Lingkungan',
     description: 'Pengadaan tempat sampah organik dan kantong daur ulang',
-    amount: 1200000,
+    amount: 150000,
     date: demoLabel(-15),
     isoDate: demoIso(-15),
     approvedBy: 'Admin Wisata 1',
@@ -69,11 +71,12 @@ export const initialOperationalExpenses: OperationalExpense[] = [
     id: 'exp-4',
     category: 'Pemeliharaan Wahana',
     description: 'Servis pelampung safety & gazebo dermaga pantai',
-    amount: 3400000,
+    amount: 250000,
     date: demoLabel(-22),
     isoDate: demoIso(-22),
     approvedBy: 'Admin Wisata 1',
   },
+  ...monthlyExpenses,
 ];
 
 export const initialDestinationInfo: DestinationInfo = {

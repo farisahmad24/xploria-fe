@@ -11,7 +11,7 @@ import DailyRecapView from '@/components/dashboard/DailyRecapView';
 import TicketsPage from '@/components/tickets/TicketsPage';
 import OnlineSalesView from '@/components/tickets/OnlineSalesView';
 import TicketCategoriesView from '@/components/tickets/TicketCategoriesView';
-import ReportsView from '@/components/reports/ReportsView';
+import ReportsView, { type ReportTabType } from '@/components/reports/ReportsView';
 import DestinationProfileView from '@/components/destination/DestinationProfileView';
 import ReviewsView from '@/components/reviews/ReviewsView';
 import StaffManagementView from '@/components/staff/StaffManagementView';
@@ -45,8 +45,8 @@ import {
   useOwnPlace,
 } from '@/lib/places';
 
-import { destinationStore, expenseStore, reviewStore, shareStore } from '@/lib/accountData';
-import { buildCategoryStats, buildDashboardStats } from '@/lib/stats';
+import { destinationStore, expenseStore, reviewStore } from '@/lib/accountData';
+import { buildDashboardStats } from '@/lib/stats';
 import {
   readBookings,
   saveBookings,
@@ -107,7 +107,6 @@ function App() {
   const categories = useCategories();
   const tickets = useTicketTypes();
   const expenses = expenseStore.use();
-  const revenueShares = shareStore.use();
   const storedDestination = destinationStore.use();
   // Nama dan lokasi mengikuti data resmi tempat, bukan isian profil.
   const ownPlace = useOwnPlace();
@@ -121,10 +120,6 @@ function App() {
   const changeRequests = useChangeRequests();
   const placeChange = changeRequests.find((item) => item.placeId === ownPlace?.id) ?? null;
   const reviews = reviewStore.use();
-  const categoryStats = useMemo(
-    () => buildCategoryStats(bookings, tickets, categories),
-    [bookings, tickets, categories]
-  );
 
   // Staf: hak akses dibaca langsung dari daftar staf, sehingga perubahan Manajer segera berlaku.
   const isStaff = currentRole === 'admin' || currentRole === 'kasir';
@@ -317,6 +312,20 @@ function App() {
     );
   }
 
+  const renderReport = (tab: ReportTabType) => (
+    <ReportsView
+      activeTab={tab}
+      bookings={bookings}
+      tickets={tickets}
+      categories={categories}
+      expenses={expenses}
+      destination={destinationInfo}
+      userName={sessionProfile?.userName ?? 'Pengelola'}
+      isManager={currentRole === 'Manajer'}
+      onToast={showToast}
+    />
+  );
+
   // Determine which view to render based on activeNav
   const renderMainContent = () => {
     // Staf hanya bisa membuka menu sesuai hak aksesnya.
@@ -401,17 +410,7 @@ function App() {
     }
 
     if (activeNav === 'mo-dash-sales') {
-      return (
-        <ReportsView
-          activeTab="tickets"
-          bookings={bookings}
-          categoryStats={categoryStats}
-          revenueShares={revenueShares}
-          expenses={expenses}
-          destination={destinationInfo}
-          onToast={showToast}
-        />
-      );
+      return renderReport('tickets');
     }
 
     // Penjualan Online: Manajer & Admin; rekening hanya bisa diubah Manajer
@@ -571,73 +570,23 @@ function App() {
       activeNav === 'mo-report-visitors-cat' ||
       activeNav === 'admin-report-visitors-cat'
     ) {
-      return (
-        <ReportsView
-          activeTab="visitors-cat"
-          bookings={bookings}
-          categoryStats={categoryStats}
-          revenueShares={revenueShares}
-          expenses={expenses}
-          destination={destinationInfo}
-          onToast={showToast}
-        />
-      );
+      return renderReport('visitors-cat');
     }
 
     if (activeNav === 'mo-report-finance' || activeNav === 'admin-report-finance') {
-      return (
-        <ReportsView
-          activeTab="finance"
-          bookings={bookings}
-          categoryStats={categoryStats}
-          revenueShares={revenueShares}
-          expenses={expenses}
-          destination={destinationInfo}
-          onToast={showToast}
-        />
-      );
+      return renderReport('finance');
     }
 
     if (activeNav === 'mo-report-print' || activeNav === 'admin-report-print') {
-      return (
-        <ReportsView
-          activeTab="print"
-          bookings={bookings}
-          categoryStats={categoryStats}
-          revenueShares={revenueShares}
-          expenses={expenses}
-          destination={destinationInfo}
-          onToast={showToast}
-        />
-      );
+      return renderReport('print');
     }
 
     if (activeNav === 'mo-report-revenue-sharing') {
-      return (
-        <ReportsView
-          activeTab="revenue-sharing"
-          bookings={bookings}
-          categoryStats={categoryStats}
-          revenueShares={revenueShares}
-          expenses={expenses}
-          destination={destinationInfo}
-          onToast={showToast}
-        />
-      );
+      return renderReport('revenue-sharing');
     }
 
     if (activeNav === 'admin-report-tickets' || activeNav === 'mo-report-tickets') {
-      return (
-        <ReportsView
-          activeTab="tickets"
-          bookings={bookings}
-          categoryStats={categoryStats}
-          revenueShares={revenueShares}
-          expenses={expenses}
-          destination={destinationInfo}
-          onToast={showToast}
-        />
-      );
+      return renderReport('tickets');
     }
 
     // Pengeluaran operasional harian: Manajer dan staf yang diberi akses

@@ -18,7 +18,7 @@ import { initialCloseOrderRecaps } from '@/data/seedCloseOrders';
 import { readStored, useStoredValue, writeStored } from '@/lib/localStore';
 import { DEMO_ACCOUNT, readAccountId } from '@/lib/profile';
 import { findRegistrationByEmail } from '@/lib/mitraRegistration';
-import type { DestinationInfo, OperationalExpense, RevenueShareItem, VisitorReview } from '@/types/roles';
+import type { DestinationInfo, OperationalExpense, RevenueShareConfig, VisitorReview } from '@/types/roles';
 import type { CloseOrderRecap } from '@/types/ticket';
 
 /** Kunci penyimpanan khusus akun yang sedang login. */
@@ -38,7 +38,8 @@ function accountStore<T>(name: string, demo: T, empty: T) {
 const NONE: never[] = [];
 
 export const expenseStore = accountStore<OperationalExpense[]>('expenses', initialOperationalExpenses, NONE);
-export const shareStore = accountStore<RevenueShareItem[]>('revenue-share', initialRevenueShare, NONE);
+const NO_SHARE: RevenueShareConfig = { basis: 'kotor', recipients: [], transfers: {} };
+export const shareStore = accountStore<RevenueShareConfig>('revenue-share-v2', initialRevenueShare, NO_SHARE);
 export const reviewStore = accountStore<VisitorReview[]>('reviews', initialReviews, NONE);
 export const recapStore = accountStore<CloseOrderRecap[]>('recaps', initialCloseOrderRecaps, NONE);
 

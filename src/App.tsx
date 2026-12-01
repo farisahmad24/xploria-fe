@@ -232,7 +232,7 @@ function App() {
     authorName: string,
     authorRole: string
   ) => {
-    reviewStore.save(
+    return reviewStore.save(
       reviewStore.read().map((r) =>
         r.id === reviewId
           ? {
@@ -288,10 +288,18 @@ function App() {
             }}
             onBackToLogin={showLogin}
             onRegisterMitra={() => setAuthView({ page: 'register' })}
+            onToast={showToast}
           />
         )}
         {authView.page === 'register' && (
-          <MitraRegistrationPage previousEmail={authView.email} onBackToLogin={showLogin} onSubmitted={showStatus} />
+          <MitraRegistrationPage
+            previousEmail={authView.email}
+            onBackToLogin={showLogin}
+            onSubmitted={(email) => {
+              showStatus(email);
+              showToast('Pengajuan mitra berhasil dikirim.');
+            }}
+          />
         )}
         {authView.page === 'status' && (
           <MitraStatusPage

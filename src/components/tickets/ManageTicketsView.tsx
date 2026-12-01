@@ -15,10 +15,12 @@ import SlantedTicket from '@/components/common/SlantedTicket';
 import { formatRupiah, ticketPrice } from '@/lib/bookings';
 import type { TicketCategory, TicketItem } from '@/types/ticket';
 
+const SAVE_FAILED = 'Gagal menyimpan di browser ini.';
+
 type ManageTicketsViewProps = {
   tickets: TicketItem[];
   categories: TicketCategory[];
-  onUpdateTickets: (tickets: TicketItem[]) => void;
+  onUpdateTickets: (tickets: TicketItem[]) => boolean;
   onGoToCategories: () => void;
   onToast: ToastFn;
 };
@@ -127,7 +129,10 @@ export default function ManageTicketsView({
     const target = tickets.find((t) => t.id === id);
     if (!target) return;
     const nextState = !target[key];
-    onUpdateTickets(tickets.map((t) => (t.id === id ? { ...t, [key]: nextState } : t)));
+    if (!onUpdateTickets(tickets.map((t) => (t.id === id ? { ...t, [key]: nextState } : t)))) {
+      onToast(SAVE_FAILED, 'error');
+      return;
+    }
     const channel = key === 'sellCounter' ? 'di loket' : 'online';
     onToast(`Tiket "${target.name}" ${nextState ? 'sekarang dijual' : 'tidak lagi dijual'} ${channel}.`, nextState ? 'success' : 'error');
   };
@@ -139,8 +144,8 @@ export default function ManageTicketsView({
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
-    onUpdateTickets(tickets.filter((t) => t.id !== pendingDelete.id));
-    onToast(`Tiket "${pendingDelete.name}" berhasil dihapus.`);
+    const saved = onUpdateTickets(tickets.filter((t) => t.id !== pendingDelete.id));
+    onToast(saved ? `Tiket "${pendingDelete.name}" berhasil dihapus.` : SAVE_FAILED, saved ? 'success' : 'error');
     setPendingDelete(null);
   };
 
@@ -190,7 +195,10 @@ export default function ManageTicketsView({
     };
 
     if (editingTicket) {
-      onUpdateTickets(tickets.map((t) => (t.id === editingTicket.id ? { ...t, ...values } : t)));
+      if (!onUpdateTickets(tickets.map((t) => (t.id === editingTicket.id ? { ...t, ...values } : t)))) {
+        onToast(SAVE_FAILED, 'error');
+        return;
+      }
       onToast(`Tiket "${values.name}" berhasil diperbarui.`);
     } else {
       const newTicket: TicketItem = {
@@ -198,7 +206,10 @@ export default function ManageTicketsView({
         id: `tkt-${Date.now()}`,
         createdAt: new Date().toISOString().split('T')[0],
       };
-      onUpdateTickets([newTicket, ...tickets]);
+      if (!onUpdateTickets([newTicket, ...tickets])) {
+        onToast(SAVE_FAILED, 'error');
+        return;
+      }
       onToast(`Jenis tiket baru "${values.name}" berhasil dibuat.`);
     }
 

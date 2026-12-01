@@ -33,7 +33,7 @@ import { formatRupiah } from '@/lib/bookings';
 
 type DestinationProfileViewProps = {
   initialData: DestinationInfo;
-  onSave: (data: DestinationInfo) => void;
+  onSave: (data: DestinationInfo) => boolean;
   // Dihitung dari ulasan dan jenis tiket, tidak diisi manual.
   rating: number;
   totalReviews: number;
@@ -78,6 +78,9 @@ export default function DestinationProfileView({
 
   const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB per file
 
+  // Foto, fasilitas, dan aturan baru tersimpan setelah form disimpan.
+  const notifyDraft = (message: string) => onToast(`${message} Klik simpan untuk menerapkan.`);
+
   const handleAddImage = () => {
     const url = newImage.trim();
     if (!url) return;
@@ -90,6 +93,7 @@ export default function DestinationProfileView({
     }
     setData((prev) => ({ ...prev, images: [...(prev.images || []), url] }));
     setNewImage('');
+    notifyDraft('Gambar ditambahkan.');
   };
 
   const readFileAsDataUrl = (file: File) =>
@@ -133,26 +137,31 @@ export default function DestinationProfileView({
       ...prev,
       images: (prev.images || []).filter((_, i) => i !== index),
     }));
+    notifyDraft('Gambar dihapus.');
   };
 
   const handleAddFacility = () => {
     if (!newFacility.trim()) return;
     setData((prev) => ({ ...prev, facilities: [...prev.facilities, newFacility.trim()] }));
     setNewFacility('');
+    notifyDraft('Fasilitas ditambahkan.');
   };
 
   const handleRemoveFacility = (index: number) => {
     setData((prev) => ({ ...prev, facilities: prev.facilities.filter((_, i) => i !== index) }));
+    notifyDraft('Fasilitas dihapus.');
   };
 
   const handleAddRule = () => {
     if (!newRule.trim()) return;
     setData((prev) => ({ ...prev, rules: [...prev.rules, newRule.trim()] }));
     setNewRule('');
+    notifyDraft('Aturan ditambahkan.');
   };
 
   const handleRemoveRule = (index: number) => {
     setData((prev) => ({ ...prev, rules: prev.rules.filter((_, i) => i !== index) }));
+    notifyDraft('Aturan dihapus.');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -168,7 +177,10 @@ export default function DestinationProfileView({
         return;
       }
     }
-    onSave({ ...data, rating, totalReviews, lowestTicketPrice: lowestPrice });
+    if (!onSave({ ...data, rating, totalReviews, lowestTicketPrice: lowestPrice })) {
+      onToast('Gagal menyimpan di browser ini.', 'error');
+      return;
+    }
     onToast('Seluruh Data Informasi Wisata berhasil diperbarui!');
   };
 

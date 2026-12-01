@@ -155,7 +155,9 @@ export async function createBugReport(input: NewBugReportInput): Promise<BugRepo
     updatedAt: nowIso,
     response: null,
   };
-  writeStored(BUG_REPORTS_KEY, [fallbackReport, ...existing]);
+  if (!writeStored(BUG_REPORTS_KEY, [fallbackReport, ...existing])) {
+    throw new Error('Gagal menyimpan laporan. Penyimpanan browser penuh atau diblokir.');
+  }
   return fallbackReport;
 }
 
@@ -182,6 +184,5 @@ export async function updateBugReport(
         }
       : r
   );
-  writeStored(BUG_REPORTS_KEY, next);
-  return true;
+  return writeStored(BUG_REPORTS_KEY, next);
 }

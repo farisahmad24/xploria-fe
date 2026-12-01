@@ -35,8 +35,8 @@ type TicketsPageProps = {
   categories: TicketCategory[];
   onCreate: (draft: BookingDraft) => Booking;
   onValidate: (code: string) => ValidationResult;
-  onUpdateTickets: (tickets: TicketItem[]) => void;
-  onUpdateCategories: (categories: TicketCategory[]) => void;
+  onUpdateTickets: (tickets: TicketItem[]) => boolean;
+  onUpdateCategories: (categories: TicketCategory[]) => boolean;
   onToast: ToastFn;
   initialTab?: TicketTab;
   cashierName?: string;

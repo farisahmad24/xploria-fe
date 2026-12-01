@@ -7,7 +7,7 @@ import type { TicketCategory, TicketItem } from '@/types/ticket';
 type TicketCategoriesViewProps = {
   categories: TicketCategory[];
   tickets: TicketItem[];
-  onUpdateCategories: (categories: TicketCategory[]) => void;
+  onUpdateCategories: (categories: TicketCategory[]) => boolean;
   onToast: ToastFn;
 };
 
@@ -51,8 +51,11 @@ export default function TicketCategoriesView({
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
-    onUpdateCategories(categories.filter((c) => c.id !== pendingDelete.id));
-    onToast(`Kategori "${pendingDelete.name}" berhasil dihapus.`);
+    const saved = onUpdateCategories(categories.filter((c) => c.id !== pendingDelete.id));
+    onToast(
+      saved ? `Kategori "${pendingDelete.name}" berhasil dihapus.` : 'Gagal menyimpan di browser ini.',
+      saved ? 'success' : 'error'
+    );
     setPendingDelete(null);
   };
 
@@ -78,7 +81,10 @@ export default function TicketCategoriesView({
           ? { ...c, name: trimmedName, description: description.trim() }
           : c
       );
-      onUpdateCategories(updated);
+      if (!onUpdateCategories(updated)) {
+        onToast('Gagal menyimpan di browser ini.', 'error');
+        return;
+      }
       onToast(`Kategori "${trimmedName}" berhasil diperbarui.`);
     } else {
       const newCat: TicketCategory = {
@@ -86,7 +92,10 @@ export default function TicketCategoriesView({
         name: trimmedName,
         description: description.trim(),
       };
-      onUpdateCategories([...categories, newCat]);
+      if (!onUpdateCategories([...categories, newCat])) {
+        onToast('Gagal menyimpan di browser ini.', 'error');
+        return;
+      }
       onToast(`Kategori baru "${trimmedName}" berhasil dibuat.`);
     }
     setModalOpen(false);

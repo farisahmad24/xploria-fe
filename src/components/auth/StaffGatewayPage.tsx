@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ToastFn } from '@/components/common/feedback';
 import logoHorizontal from '@/assets/logo/logo_horizontal.svg';
 import { findRegistrationByEmail } from '@/lib/mitraRegistration';
 import { getPlaces } from '@/lib/places';
@@ -10,6 +11,7 @@ type Props = {
   onAccept: (record: StaffRecord) => void;
   onBackToLogin: () => void;
   onRegisterMitra: () => void;
+  onToast: ToastFn;
 };
 
 /** Nama tempat wisata milik akun pengundang. */
@@ -34,7 +36,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Untuk akun wisatawan yang login di web tetapi belum menjadi staf aktif. */
-export default function StaffGatewayPage({ email, onAccept, onBackToLogin, onRegisterMitra }: Props) {
+export default function StaffGatewayPage({ email, onAccept, onBackToLogin, onRegisterMitra, onToast }: Props) {
   const record = useStaff().find((item) => item.email === email);
   const name = findTraveler(email)?.name ?? email;
 
@@ -58,7 +60,12 @@ export default function StaffGatewayPage({ email, onAccept, onBackToLogin, onReg
             className={primary}
             onClick={() => {
               const joined = { status: 'active' as const, joinedAt: new Date().toISOString() };
-              if (updateStaff(record.id, joined)) onAccept({ ...record, ...joined });
+              if (!updateStaff(record.id, joined)) {
+                onToast('Gagal menyimpan di browser ini.', 'error');
+                return;
+              }
+              onAccept({ ...record, ...joined });
+              onToast(`Undangan diterima. Kamu sekarang ${ROLE_LABEL[record.role]}.`);
             }}
           >
             Terima
@@ -67,7 +74,11 @@ export default function StaffGatewayPage({ email, onAccept, onBackToLogin, onReg
             type="button"
             className={secondary}
             onClick={() => {
-              updateStaff(record.id, { status: 'rejected' });
+              if (!updateStaff(record.id, { status: 'rejected' })) {
+                onToast('Gagal menyimpan di browser ini.', 'error');
+                return;
+              }
+              onToast('Undangan ditolak.', 'info');
               onBackToLogin();
             }}
           >

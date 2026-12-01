@@ -98,8 +98,8 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
 
   const selected = selectedId ? reports.find((r) => r.id === selectedId) ?? null : null;
 
-  const handleSave = (id: string, status: BugStatus, note: string) => {
-    const ok = updateBugReport(id, { status, note, responderName });
+  const handleSave = async (id: string, status: BugStatus, note: string) => {
+    const ok = await updateBugReport(id, { status, note, responderName });
     if (ok) {
       onToast(`Laporan ${id} diperbarui ke status "${BUG_STATUS_META[status].label}".`);
     } else {

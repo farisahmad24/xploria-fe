@@ -115,6 +115,7 @@ export default function ProfilePage({ role, onToast }: ProfilePageProps) {
     }
     try {
       setAvatar(await fileToDataUrl(file));
+      onToast('Foto dipilih. Klik Simpan Perubahan untuk menerapkan.', 'info');
     } catch {
       onToast('Foto tidak dapat dibaca. Coba file lain.', 'error');
     }
@@ -140,7 +141,10 @@ export default function ProfilePage({ role, onToast }: ProfilePageProps) {
     }
   };
 
-  const handleRemoveAvatar = () => setAvatar(null);
+  const handleRemoveAvatar = () => {
+    setAvatar(null);
+    onToast('Foto dihapus. Klik Simpan Perubahan untuk menerapkan.', 'info');
+  };
 
   const updatePasswordField = (field: keyof PasswordFormValues, value: string) => {
     setPasswordForm((prev) => ({ ...prev, [field]: value }));

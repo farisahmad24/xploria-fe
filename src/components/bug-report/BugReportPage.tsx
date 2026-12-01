@@ -112,8 +112,9 @@ export default function BugReportPage({ role, onToast }: BugReportPageProps) {
     }
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (submitting) return;
     const nextErrors = validate(form);
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
@@ -121,7 +122,7 @@ export default function BugReportPage({ role, onToast }: BugReportPageProps) {
 
     setSubmitting(true);
     try {
-      createBugReport({
+      await createBugReport({
         title: form.title,
         category: form.category,
         priority: form.priority,

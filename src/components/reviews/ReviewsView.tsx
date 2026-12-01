@@ -11,7 +11,7 @@ import type { VisitorReview } from '@/types/roles';
 
 type ReviewsViewProps = {
   reviews: VisitorReview[];
-  onReplyReview: (reviewId: string, replyMessage: string, authorName: string, authorRole: string) => void;
+  onReplyReview: (reviewId: string, replyMessage: string, authorName: string, authorRole: string) => boolean;
   currentUser: { name: string; role: string };
   onToast: ToastFn;
   filterOnlyUnreplied?: boolean;
@@ -42,7 +42,10 @@ export default function ReviewsView({
 
   const handleSubmitReply = (reviewId: string) => {
     if (!replyText.trim()) return;
-    onReplyReview(reviewId, replyText.trim(), currentUser.name, currentUser.role);
+    if (!onReplyReview(reviewId, replyText.trim(), currentUser.name, currentUser.role)) {
+      onToast('Gagal menyimpan di browser ini.', 'error');
+      return;
+    }
     setActiveReplyId(null);
     setReplyText('');
     onToast('Balasan ulasan berhasil dikirim!');

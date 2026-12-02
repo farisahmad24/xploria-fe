@@ -1,4 +1,5 @@
 import { Coins, Receipt, Ticket, Users, Wallet, type LucideIcon } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import PeriodFilter from '@/components/reports/PeriodFilter';
 import PrintReport from '@/components/reports/PrintReport';
@@ -71,6 +72,9 @@ export default function ReportsView({
   const costs = [...expensesInRange(expenses, range)].sort((a, b) => (a.isoDate ?? '').localeCompare(b.isoDate ?? ''));
   const categoryStats = buildCategoryStats(sales, tickets, categories);
 
+  // Baris pertama buku kas adalah total penjualan tiket (null), sisanya pengeluaran.
+  const ledger = useTablePager([null, ...costs], `${range.from}|${range.to}`);
+
   const totalRevenue = sales.reduce((sum, b) => sum + b.total, 0);
   const totalExpenses = costs.reduce((sum, exp) => sum + exp.amount, 0);
   const netIncome = totalRevenue - totalExpenses;
@@ -141,7 +145,10 @@ export default function ReportsView({
             {/* Column header stripe â€” same look as thead bg-ocean-50/70 on other tabs */}
             <div className="bg-ocean-50/70 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-ocean-800">
               <div className="flex items-center justify-between">
-                <span>Kategori Pengunjung</span>
+                <span className="flex gap-4">
+                  <span className="w-6 text-center">No</span>
+                  <span>Kategori Pengunjung</span>
+                </span>
                 <div className="flex items-center gap-8 pr-1">
                   <span>Jumlah</span>
                   <span>Pendapatan</span>
@@ -153,10 +160,13 @@ export default function ReportsView({
               {categoryStats.length === 0 && (
                 <p className="px-6 py-12 text-center text-sm text-slate-400">Belum ada tiket terjual di periode ini.</p>
               )}
-              {categoryStats.map((item) => (
+              {categoryStats.map((item, index) => (
                 <div key={item.id} className="flex flex-col gap-2 px-6 py-5 hover:bg-ocean-50/30">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-slate-800">{item.name}</span>
+                    <span className="flex items-center gap-4">
+                      <span className="w-6 text-center font-mono text-xs text-slate-400">{index + 1}</span>
+                      <span className="font-semibold text-slate-800">{item.name}</span>
+                    </span>
                     <div className="flex items-center gap-4 text-xs">
                       <span className="font-bold text-slate-900">{formatNumber(item.count)} Orang</span>
                       <span className="text-slate-400">|</span>
@@ -194,15 +204,19 @@ export default function ReportsView({
       {activeTab === 'finance' && (
         <div className="flex flex-col gap-6">
           <div className="overflow-hidden rounded-3xl border border-ocean-100 bg-white shadow-card">
-            <div className="border-b border-ocean-100 p-6">
-              <h3 className="text-lg font-bold text-slate-900">Buku Laporan Arus Keuangan</h3>
-              <p className="text-sm text-slate-500">Rekapitulasi pemasukan tiket dan beban operasional destinasi wisata.</p>
+            <div className="flex flex-col gap-3 border-b border-ocean-100 p-6 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Buku Laporan Arus Keuangan</h3>
+                <p className="text-sm text-slate-500">Rekapitulasi pemasukan tiket dan beban operasional destinasi wisata.</p>
+              </div>
+              <TableSize {...ledger.pager} />
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600">
                 <thead className="bg-ocean-50/70 text-xs font-semibold uppercase tracking-wider text-ocean-800">
                   <tr>
+                    <th className="w-12 px-4 py-4 text-center">No</th>
                     <th className="px-6 py-4">Tanggal</th>
                     <th className="px-6 py-4">Keterangan / Transaksi</th>
                     <th className="px-6 py-4">Jenis</th>
@@ -211,40 +225,44 @@ export default function ReportsView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  <tr className="hover:bg-ocean-50/30">
-                    <td className="px-6 py-4 text-xs font-semibold text-ocean-600">{periodText}</td>
-                    <td className="px-6 py-4 font-medium text-slate-800">
-                      Total Penjualan Tiket Masuk Destinasi (Semua Kategori)
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-                        Pemasukan
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right font-bold text-emerald-600">{formatRupiah(totalRevenue)}</td>
-                    <td className="px-6 py-4 text-right text-slate-400">-</td>
-                  </tr>
-
-                  {costs.map((exp) => (
-                    <tr key={exp.id} className="hover:bg-ocean-50/30">
-                      <td className="whitespace-nowrap px-6 py-4 font-semibold text-slate-500">{exp.date}</td>
-                      <td className="px-6 py-4">
-                        <p className="font-medium text-slate-800">{exp.category}</p>
-                        <p className="text-xs text-slate-400">{exp.description}</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700">
-                          Beban Operasional
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right text-slate-400">-</td>
-                      <td className="px-6 py-4 text-right font-bold text-rose-600">{formatRupiah(exp.amount)}</td>
-                    </tr>
-                  ))}
+                  {ledger.rows.map((exp, index) =>
+                    exp === null ? (
+                      <tr key="penjualan-tiket" className="hover:bg-ocean-50/30">
+                        <td className="w-12 px-4 py-4 text-center font-mono text-xs text-slate-400">{ledger.start + index + 1}</td>
+                        <td className="px-6 py-4 text-xs font-semibold text-ocean-600">{periodText}</td>
+                        <td className="px-6 py-4 font-medium text-slate-800">
+                          Total Penjualan Tiket Masuk Destinasi (Semua Kategori)
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                            Pemasukan
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right font-bold text-emerald-600">{formatRupiah(totalRevenue)}</td>
+                        <td className="px-6 py-4 text-right text-slate-400">-</td>
+                      </tr>
+                    ) : (
+                      <tr key={exp.id} className="hover:bg-ocean-50/30">
+                        <td className="w-12 px-4 py-4 text-center font-mono text-xs text-slate-400">{ledger.start + index + 1}</td>
+                        <td className="whitespace-nowrap px-6 py-4 font-semibold text-slate-500">{exp.date}</td>
+                        <td className="px-6 py-4">
+                          <p className="font-medium text-slate-800">{exp.category}</p>
+                          <p className="text-xs text-slate-400">{exp.description}</p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700">
+                            Beban Operasional
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right text-slate-400">-</td>
+                        <td className="px-6 py-4 text-right font-bold text-rose-600">{formatRupiah(exp.amount)}</td>
+                      </tr>
+                    )
+                  )}
                 </tbody>
                 <tfoot className="border-t-2 border-ocean-200 bg-ocean-50 font-bold text-slate-900">
                   <tr>
-                    <td colSpan={3} className="px-6 py-4 text-base">
+                    <td colSpan={4} className="px-6 py-4 text-base">
                       Saldo Bersih / Laba Wisata
                     </td>
                     <td colSpan={2} className="px-6 py-4 text-right text-lg text-ocean-800">
@@ -254,6 +272,7 @@ export default function ReportsView({
                 </tfoot>
               </table>
             </div>
+            <TablePager {...ledger.pager} />
           </div>
         </div>
       )}

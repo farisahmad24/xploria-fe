@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
-import { ChevronRight, Clock, Sparkles } from 'lucide-react';
+import { useMemo } from 'react';
+import { Clock, Sparkles } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ActivityItem } from '@/data/dashboardData';
-
-const PREVIEW_COUNT = 5;
 
 const toneClass: Record<ActivityItem['tone'], { dot: string; bg: string }> = {
   blue: { dot: 'bg-ocean-500 ring-ocean-100', bg: 'bg-ocean-50/50 hover:bg-ocean-50' },
@@ -16,16 +15,14 @@ type RecentActivitiesProps = {
 };
 
 export default function RecentActivities({ items, query }: RecentActivitiesProps) {
-  const [expanded, setExpanded] = useState(false);
-
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     if (!term) return items;
     return items.filter((item) => item.title.toLowerCase().includes(term));
   }, [items, query]);
 
-  const visible = expanded ? filtered : filtered.slice(0, PREVIEW_COUNT);
-  const canExpand = filtered.length > PREVIEW_COUNT;
+  // Awalnya 5 agar dasbor tetap ringkas.
+  const { rows: visible, pager } = useTablePager(filtered, query, 5);
 
   return (
     <section className="animate-fade-in-up w-full rounded-3xl border border-ocean-100 bg-white p-6 shadow-card transition-all">
@@ -42,16 +39,7 @@ export default function RecentActivities({ items, query }: RecentActivitiesProps
           </div>
         </div>
 
-        {canExpand && (
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-ocean-100 bg-ocean-50/70 px-3 py-1.5 text-xs font-bold text-ocean-700 transition hover:bg-ocean-100"
-          >
-            {expanded ? 'Tampilkan Lebih Sedikit' : `Lihat Semua (${filtered.length})`}
-            <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${expanded ? '-rotate-90' : ''}`} />
-          </button>
-        )}
+        <TableSize {...pager} />
       </header>
 
       {visible.length === 0 ? (
@@ -86,6 +74,10 @@ export default function RecentActivities({ items, query }: RecentActivitiesProps
           })}
         </ol>
       )}
+
+      <div className="-mx-2 -mb-3 mt-4">
+        <TablePager {...pager} />
+      </div>
     </section>
   );
 }

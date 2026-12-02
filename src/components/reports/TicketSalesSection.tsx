@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Download, Search } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import { formatNumber, formatRupiah, toIsoDate } from '@/lib/bookings';
 import { downloadCsv } from '@/lib/csv';
 import { countPeople } from '@/lib/stats';
@@ -8,7 +9,6 @@ import type { Booking, SalesChannel } from '@/types/ticket';
 // BACKEND: GET /api/web/v1/management-reports/tickets?from=&to=&channel=&search=&page=
 // dan ekspor CSV dari server agar tidak dibatasi halaman.
 
-const PAGE_SIZE = 20;
 const CHANNEL_LABEL: Record<SalesChannel, string> = { loket: 'Loket', online: 'Online' };
 
 const channelOf = (booking: Booking): SalesChannel => booking.channel ?? 'loket';
@@ -47,7 +47,6 @@ export default function TicketSalesSection({
 }) {
   const [query, setQuery] = useState('');
   const [channel, setChannel] = useState<'all' | SalesChannel>('all');
-  const [page, setPage] = useState(1);
 
   const term = query.trim().toLowerCase();
   const shown = bookings
@@ -57,9 +56,7 @@ export default function TicketSalesSection({
         (!term || `${b.code} ${b.visitorName}`.toLowerCase().includes(term))
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-  const current = Math.min(page, pages);
-  const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const table = useTablePager(shown, `${term}|${channel}`);
 
   return (
     <div className="overflow-hidden rounded-3xl border border-ocean-100 bg-white shadow-card">
@@ -69,10 +66,7 @@ export default function TicketSalesSection({
           <input
             type="search"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari kode tiket atau nama"
             aria-label="Cari transaksi"
             className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#286EF2] focus:outline-none"
@@ -80,10 +74,7 @@ export default function TicketSalesSection({
         </div>
         <select
           value={channel}
-          onChange={(e) => {
-            setChannel(e.target.value as 'all' | SalesChannel);
-            setPage(1);
-          }}
+          onChange={(e) => setChannel(e.target.value as 'all' | SalesChannel)}
           aria-label="Saring saluran"
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
         >
@@ -91,6 +82,7 @@ export default function TicketSalesSection({
           <option value="loket">Loket</option>
           <option value="online">Online</option>
         </select>
+        <TableSize {...table.pager} />
         {canExport && (
           <button
             type="button"
@@ -108,19 +100,21 @@ export default function TicketSalesSection({
         <table className="w-full text-left text-sm text-slate-600">
           <thead className="bg-ocean-50/70 text-xs font-semibold uppercase tracking-wider text-ocean-800">
             <tr>
+              <th className="w-12 px-3 py-3 text-center">No</th>
               {['Dibayar', 'Kode Tiket', 'Nama', 'Kunjungan', 'Saluran', 'Tiket', 'Status', 'Total'].map((title) => (
                 <th key={title} className="px-4 py-3">{title}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {rows.length === 0 && (
+            {table.rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-slate-400">Tidak ada transaksi.</td>
+                <td colSpan={9} className="px-4 py-12 text-center text-slate-400">Tidak ada transaksi.</td>
               </tr>
             )}
-            {rows.map((b) => (
+            {table.rows.map((b, index) => (
               <tr key={b.id} className="hover:bg-ocean-50/30">
+                <td className="w-12 px-3 py-3 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
                 <td className="whitespace-nowrap px-4 py-3">{new Date(b.createdAt).toLocaleDateString('id-ID')}</td>
                 <td className="px-4 py-3 font-mono font-bold text-ocean-700">{b.code}</td>
                 <td className="px-4 py-3 font-medium text-slate-800">{b.visitorName}</td>
@@ -134,24 +128,13 @@ export default function TicketSalesSection({
           </tbody>
           <tfoot className="border-t-2 border-ocean-200 bg-ocean-50 font-bold text-slate-900">
             <tr>
-              <td colSpan={7} className="px-4 py-3">Total {formatNumber(shown.length)} transaksi</td>
+              <td colSpan={8} className="px-4 py-3">Total {formatNumber(shown.length)} transaksi</td>
               <td className="whitespace-nowrap px-4 py-3 text-right text-ocean-900">{formatRupiah(sum(shown))}</td>
             </tr>
           </tfoot>
         </table>
       </div>
-
-      {pages > 1 && (
-        <div className="flex items-center justify-between gap-3 px-5 py-3 text-xs text-slate-500">
-          <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">
-            Sebelumnya
-          </button>
-          <span>Halaman {current} dari {pages}</span>
-          <button type="button" disabled={current === pages} onClick={() => setPage(current + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">
-            Berikutnya
-          </button>
-        </div>
-      )}
+      <TablePager {...table.pager} />
     </div>
   );
 }

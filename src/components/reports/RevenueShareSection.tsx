@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import { shareStore } from '@/lib/accountData';
 import { formatRupiah } from '@/lib/bookings';
@@ -30,6 +31,8 @@ export default function RevenueShareSection({ revenue, netIncome, month, onToast
   const [percentage, setPercentage] = useState('');
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState<RevenueShareRecipient | null>(null);
+
+  const table = useTablePager(config.recipients);
 
   // Laba negatif tidak dibagikan.
   const base = Math.max(0, config.basis === 'bersih' ? netIncome : revenue);
@@ -129,6 +132,7 @@ export default function RevenueShareSection({ revenue, netIncome, month, onToast
         <p className="text-sm text-slate-600">
           Nilai yang dibagi: <b className="text-slate-900">{formatRupiah(base)}</b>
         </p>
+        <TableSize {...table.pager} />
         <button type="button" onClick={() => open('new')} disabled={totalPercentage >= 100} className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#286EF2] px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">
           <Plus className="h-4 w-4" />
           Tambah Penerima
@@ -145,6 +149,7 @@ export default function RevenueShareSection({ revenue, netIncome, month, onToast
         <table className="w-full text-left text-sm text-slate-600">
           <thead className="bg-ocean-50/70 text-xs font-semibold uppercase tracking-wider text-ocean-800">
             <tr>
+              <th className="w-12 px-3 py-3 text-center">No</th>
               {['Penerima', 'Porsi', 'Nominal', 'Status', 'Aksi'].map((title) => (
                 <th key={title} className="px-5 py-3">{title}</th>
               ))}
@@ -153,13 +158,14 @@ export default function RevenueShareSection({ revenue, netIncome, month, onToast
           <tbody className="divide-y divide-slate-100">
             {config.recipients.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-12 text-center text-slate-400">Belum ada penerima bagi hasil.</td>
+                <td colSpan={6} className="px-5 py-12 text-center text-slate-400">Belum ada penerima bagi hasil.</td>
               </tr>
             )}
-            {config.recipients.map((item) => {
+            {table.rows.map((item, index) => {
               const transfer = transfers[item.id];
               return (
                 <tr key={item.id}>
+                  <td className="w-12 px-3 py-3 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
                   <td className="px-5 py-3 font-bold text-slate-800">{item.entity}</td>
                   <td className="px-5 py-3 font-bold">{item.sharePercentage}%</td>
                   <td className="whitespace-nowrap px-5 py-3 font-bold text-ocean-900">{formatRupiah(amountOf(item.sharePercentage))}</td>
@@ -191,7 +197,7 @@ export default function RevenueShareSection({ revenue, netIncome, month, onToast
           </tbody>
           <tfoot className="border-t-2 border-ocean-200 bg-ocean-50 font-bold text-slate-900">
             <tr>
-              <td className="px-5 py-3">Total</td>
+              <td colSpan={2} className="px-5 py-3">Total</td>
               <td className="px-5 py-3">{totalPercentage}%</td>
               <td className="whitespace-nowrap px-5 py-3">{formatRupiah(amountOf(totalPercentage))}</td>
               <td colSpan={2} className="px-5 py-3 text-xs font-medium text-slate-500">
@@ -201,6 +207,7 @@ export default function RevenueShareSection({ revenue, netIncome, month, onToast
           </tfoot>
         </table>
       </div>
+      <TablePager {...table.pager} />
 
       <ConfirmDialog
         open={removing !== null}

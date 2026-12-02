@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Mail, UserPlus } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import {
   ACCESS_GROUPS,
@@ -60,6 +61,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
 export default function StaffManagementView({ destinationName, onToast }: Props) {
   const account = readAccountId();
   const staff = useStaff().filter((item) => item.placeAccount === account);
+  const table = useTablePager(staff);
   const [view, setView] = useState<View>({ page: 'list' });
   const [removing, setRemoving] = useState<StaffRecord | null>(null);
   const back = () => setView({ page: 'list' });
@@ -97,80 +99,88 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
           <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Akun Staf</h1>
           <p className="text-sm text-slate-500">Undang akun wisatawan menjadi Admin atau Kasir, lalu atur hak aksesnya.</p>
         </div>
-        <button type="button" onClick={() => setView({ page: 'invite' })} className={primaryClass}>
-          <UserPlus className="h-4 w-4" />
-          Undang Staf
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <TableSize {...table.pager} />
+          <button type="button" onClick={() => setView({ page: 'invite' })} className={primaryClass}>
+            <UserPlus className="h-4 w-4" />
+            Undang Staf
+          </button>
+        </div>
       </div>
 
-      <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-card">
-        <table className="w-full text-left text-sm text-slate-600">
-          <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <tr>
-              {['Staf', 'Role', 'Hak akses', 'Status', 'Aksi'].map((title) => (
-                <th key={title} className="px-5 py-4">{title}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {staff.length === 0 && (
+      <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm text-slate-600">
+            <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <td colSpan={5} className="px-5 py-12 text-center text-slate-400">Belum ada staf.</td>
+                <th className="w-12 px-3 py-4 text-center">No</th>
+                {['Staf', 'Role', 'Hak akses', 'Status', 'Aksi'].map((title) => (
+                  <th key={title} className="px-5 py-4">{title}</th>
+                ))}
               </tr>
-            )}
-            {staff.map((record) => {
-              const [label, tone] = statusBadge(record);
-              const waiting = record.status === 'pending' || record.status === 'rejected';
-              return (
-                <tr key={record.id}>
-                  <td className="px-5 py-4">
-                    <p className="font-bold text-slate-900">{findTraveler(record.email)?.name ?? 'Belum mendaftar'}</p>
-                    <p className="text-xs text-slate-400">{record.email}</p>
-                  </td>
-                  <td className="px-5 py-4 font-semibold">{ROLE_LABEL[record.role]}</td>
-                  <td className="max-w-xs px-5 py-4 text-xs">{accessSummary(effectiveAccess(record.role, record.access))}</td>
-                  <td className="px-5 py-4">
-                    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex flex-wrap gap-1.5">
-                      <button type="button" onClick={() => setView({ page: 'edit', record })} className={actionClass}>
-                        Ubah akses
-                      </button>
-                      {waiting && (
-                        <button
-                          type="button"
-                          className={actionClass}
-                          onClick={() => {
-                            const next = { status: 'pending' as const, invitedAt: new Date().toISOString() };
-                            const saved = updateStaff(record.id, next);
-                            report(saved, `Undangan untuk ${record.email} dikirim ulang.`);
-                            if (saved) setView({ page: 'email', record: { ...record, ...next } });
-                          }}
-                        >
-                          Kirim ulang
-                        </button>
-                      )}
-                      {record.status === 'active' && (
-                        <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'inactive' }), 'Staf dinonaktifkan.')}>
-                          Nonaktifkan
-                        </button>
-                      )}
-                      {record.status === 'inactive' && (
-                        <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'active' }), 'Staf diaktifkan kembali.')}>
-                          Aktifkan
-                        </button>
-                      )}
-                      <button type="button" onClick={() => setRemoving(record)} className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50">
-                        {record.status === 'pending' ? 'Batalkan' : 'Hapus'}
-                      </button>
-                    </div>
-                  </td>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {staff.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-12 text-center text-slate-400">Belum ada staf.</td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              )}
+              {table.rows.map((record, index) => {
+                const [label, tone] = statusBadge(record);
+                const waiting = record.status === 'pending' || record.status === 'rejected';
+                return (
+                  <tr key={record.id}>
+                    <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
+                    <td className="px-5 py-4">
+                      <p className="font-bold text-slate-900">{findTraveler(record.email)?.name ?? 'Belum mendaftar'}</p>
+                      <p className="text-xs text-slate-400">{record.email}</p>
+                    </td>
+                    <td className="px-5 py-4 font-semibold">{ROLE_LABEL[record.role]}</td>
+                    <td className="max-w-xs px-5 py-4 text-xs">{accessSummary(effectiveAccess(record.role, record.access))}</td>
+                    <td className="px-5 py-4">
+                      <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        <button type="button" onClick={() => setView({ page: 'edit', record })} className={actionClass}>
+                          Ubah akses
+                        </button>
+                        {waiting && (
+                          <button
+                            type="button"
+                            className={actionClass}
+                            onClick={() => {
+                              const next = { status: 'pending' as const, invitedAt: new Date().toISOString() };
+                              const saved = updateStaff(record.id, next);
+                              report(saved, `Undangan untuk ${record.email} dikirim ulang.`);
+                              if (saved) setView({ page: 'email', record: { ...record, ...next } });
+                            }}
+                          >
+                            Kirim ulang
+                          </button>
+                        )}
+                        {record.status === 'active' && (
+                          <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'inactive' }), 'Staf dinonaktifkan.')}>
+                            Nonaktifkan
+                          </button>
+                        )}
+                        {record.status === 'inactive' && (
+                          <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'active' }), 'Staf diaktifkan kembali.')}>
+                            Aktifkan
+                          </button>
+                        )}
+                        <button type="button" onClick={() => setRemoving(record)} className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50">
+                          {record.status === 'pending' ? 'Batalkan' : 'Hapus'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <TablePager {...table.pager} />
       </div>
 
       <ConfirmDialog

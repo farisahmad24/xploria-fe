@@ -16,6 +16,7 @@ import {
   Building2,
   RefreshCw
 } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import { AuditLogEntry, MitraStatus } from '../../types/superAdmin';
 
 interface AuditLogViewProps {
@@ -209,6 +210,8 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
     link.click();
     document.body.removeChild(link);
   };
+
+  const table = useTablePager(filteredLogs, [searchQuery, actionFilter, dateSort].join('|'));
 
   return (
     <div className="space-y-6">
@@ -412,6 +415,7 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
             <Clock className="w-3.5 h-3.5 text-slate-500" />
             <span>{dateSort === 'desc' ? 'Terbaru Dahulu' : 'Terlama Dahulu'}</span>
           </button>
+          <TableSize {...table.pager} />
         </div>
       </div>
 
@@ -421,6 +425,7 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th className="w-12 px-3 py-3.5 text-center">No</th>
                 <th className="py-3.5 px-4">Waktu & Tanggal</th>
                 <th className="py-3.5 px-4">Pelaku</th>
                 <th className="py-3.5 px-4">Destinasi Mitra</th>
@@ -431,7 +436,7 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
             <tbody className="divide-y divide-slate-100">
               {filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center">
+                  <td colSpan={6} className="py-12 text-center">
                     <div className="max-w-sm mx-auto flex flex-col items-center">
                       <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
                         <Filter className="w-6 h-6" />
@@ -444,10 +449,11 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log) => {
+                table.rows.map((log, index) => {
                   const dt = formatDateTime(log.timestamp);
                   return (
                     <tr key={log.id} className="hover:bg-slate-50/60 transition group">
+                      <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400 align-top">{table.start + index + 1}</td>
                       {/* Waktu & Tanggal */}
                       <td className="py-4 px-4 align-top whitespace-nowrap">
                         <div className="flex items-start gap-2">
@@ -535,11 +541,12 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
             </tbody>
           </table>
         </div>
+        <TablePager {...table.pager} />
 
         {/* Footer Info */}
         <div className="bg-slate-50/80 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
           <span>
-            Menampilkan <strong className="text-slate-800">{filteredLogs.length}</strong> dari{' '}
+            Ditemukan <strong className="text-slate-800">{filteredLogs.length}</strong> dari{' '}
             <strong className="text-slate-800">{auditLogs.length}</strong> seluruh catatan audit sistem.
           </span>
           <div className="flex items-center gap-1 text-[11px] text-slate-400">

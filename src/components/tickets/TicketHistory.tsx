@@ -12,6 +12,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import { formatRupiah, formatVisitDate } from '@/lib/bookings';
 import type { Booking, BookingStatus, BookingType } from '@/types/ticket';
 
@@ -62,6 +63,8 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
       });
   }, [bookings, statusFilter, typeFilter, searchTerm]);
 
+  const table = useTablePager(visible, [statusFilter, typeFilter, searchTerm].join('|'));
+
   return (
     <div className="flex min-h-[560px] flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
       <div>
@@ -74,7 +77,7 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
             <div>
               <h2 className="text-base font-bold text-slate-900">Riwayat Penjualan &amp; Pemesanan Tiket</h2>
               <p className="text-xs text-slate-400">
-                Menampilkan {visible.length} dari total {bookings.length} transaksi pemesanan (Dilengkapi No Invoice, No Pesanan, Barcode &amp; E-Tiket)
+                {visible.length} dari total {bookings.length} transaksi pemesanan (Dilengkapi No Invoice, No Pesanan, Barcode &amp; E-Tiket)
               </p>
             </div>
           </div>
@@ -109,6 +112,8 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
               </select>
             </div>
 
+            <TableSize {...table.pager} />
+
             <div className="relative">
               <input
                 type="search"
@@ -126,6 +131,7 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
           <table className="w-full table-auto text-left text-xs text-slate-600">
             <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
               <tr>
+                <th className="w-12 px-4 py-4 text-center">No</th>
                 <th className="w-48 px-5 py-4">No Invoice &amp; Pesanan</th>
                 <th className="w-48 px-5 py-4">Pengunjung</th>
                 <th className="w-36 px-5 py-4">Tgl Kunjungan</th>
@@ -139,12 +145,12 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
             <tbody className="divide-y divide-slate-100">
               {visible.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-24 text-center text-slate-400 text-sm">
+                  <td colSpan={9} className="py-24 text-center text-slate-400 text-sm">
                     Tidak ada transaksi pemesanan yang sesuai dengan filter yang dipilih.
                   </td>
                 </tr>
               ) : (
-                visible.map((b) => {
+                table.rows.map((b, index) => {
                   const quantity = b.ticketCount ?? b.items.reduce((sum, item) => sum + item.quantity, 0);
                   const status = statusStyle[b.status] || statusStyle.booked;
                   const invoice = b.invoiceNo || `INV-${b.code}`;
@@ -154,6 +160,7 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
 
                   return (
                     <tr key={b.id} className="transition-colors hover:bg-slate-50/60">
+                      <td className="w-12 px-4 py-4 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
                       <td className="w-48 px-5 py-4">
                         <div className="flex flex-col gap-0.5">
                           <span className="font-mono text-xs font-black text-slate-900" title="11. No Invoice">
@@ -212,13 +219,14 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
             </tbody>
           </table>
         </div>
+        <TablePager {...table.pager} />
       </div>
 
       {/* Footer Bar untuk menjaga frame tetap konsisten di semua filter */}
       <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <span className="font-medium">
-            Menampilkan <strong className="text-slate-800">{visible.length}</strong> transaksi
+            Ditemukan <strong className="text-slate-800">{visible.length}</strong> transaksi
           </span>
           <span className="text-slate-300">•</span>
           <span>

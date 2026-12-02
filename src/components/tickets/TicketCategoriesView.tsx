@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Edit2, Layers, Plus, Tag, Trash2, X } from 'lucide-react';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import type { TicketCategory, TicketItem } from '@/types/ticket';
 
@@ -17,6 +18,7 @@ export default function TicketCategoriesView({
   onUpdateCategories,
   onToast,
 }: TicketCategoriesViewProps) {
+  const table = useTablePager(categories);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<TicketCategory | null>(null);
 
@@ -119,14 +121,17 @@ export default function TicketCategoriesView({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#286EF2] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Tambah Kategori Baru</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <TableSize {...table.pager} />
+              <button
+                type="button"
+                onClick={openAddModal}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#286EF2] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-500/25 transition hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Tambah Kategori Baru</span>
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -147,9 +152,9 @@ export default function TicketCategoriesView({
                     </td>
                   </tr>
                 )}
-                {categories.map((cat, idx) => (
+                {table.rows.map((cat, idx) => (
                   <tr key={cat.id} className="transition-colors hover:bg-ocean-50/30">
-                    <td className="w-14 px-4 py-4 text-center font-mono text-xs text-slate-400">{idx + 1}</td>
+                    <td className="w-14 px-4 py-4 text-center font-mono text-xs text-slate-400">{table.start + idx + 1}</td>
                     <td className="w-64 px-6 py-4">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ocean-50 text-ocean-600 shrink-0">
@@ -193,6 +198,7 @@ export default function TicketCategoriesView({
               </tbody>
             </table>
           </div>
+          <TablePager {...table.pager} />
         </div>
 
         {/* Footer Bar */}

@@ -14,6 +14,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import CloseOrderConfirmModal from '@/components/tickets/CloseOrderConfirmModal';
 import CloseOrderRecapModal from '@/components/tickets/CloseOrderRecapModal';
@@ -31,6 +32,8 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
   const [sessionStartTime, setSessionStartTime] = useState('07:30 WIB');
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [activeRecapModal, setActiveRecapModal] = useState<CloseOrderRecap | null>(null);
+
+  const table = useTablePager(bookings);
 
   // Calculations
   const totalRevenue = bookings.reduce((sum, b) => sum + b.total, 0);
@@ -210,13 +213,17 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
             <h3 className="text-lg font-bold text-slate-900">Rincian Transaksi Pendapatan Hari Ini</h3>
             <p className="text-sm text-slate-500">Daftar pembayaran tiket masuk terverifikasi pada sesi ini.</p>
           </div>
-          <span className="text-xs font-bold text-slate-400">Total: {bookings.length} Transaksi</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="text-xs font-bold text-slate-400">Total: {bookings.length} Transaksi</span>
+            <TableSize {...table.pager} />
+          </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-600">
             <thead className="bg-ocean-50/70 text-xs font-semibold uppercase tracking-wider text-ocean-800">
               <tr>
+                <th className="w-12 px-4 py-4 text-center">No</th>
                 <th className="px-6 py-4">Kode Tiket</th>
                 <th className="px-6 py-4">Nama Wisatawan</th>
                 <th className="px-6 py-4">Tipe Pemesanan</th>
@@ -225,8 +232,9 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {bookings.map((b) => (
+              {table.rows.map((b, index) => (
                 <tr key={b.id} className="hover:bg-ocean-50/30">
+                  <td className="w-12 px-4 py-4 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
                   <td className="px-6 py-4 font-mono font-bold text-ocean-700">{b.code}</td>
                   <td className="px-6 py-4 font-medium text-slate-800">{b.visitorName}</td>
                   <td className="px-6 py-4">
@@ -257,6 +265,7 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
             </tbody>
           </table>
         </div>
+        <TablePager {...table.pager} />
       </div>
 
       {/* Close Order Confirm Modal */}

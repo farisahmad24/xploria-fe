@@ -39,6 +39,10 @@ const labelClass = 'block text-[11px] font-bold uppercase tracking-wider text-sl
 const inputClass =
   'mt-1 block rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold normal-case tracking-normal text-slate-800 focus:border-[#286EF2] focus:outline-none';
 
+/** Ringkasan Keterangan/Nilai bukan daftar data, jadi tanpa nomor. */
+const isNumbered = (columns: Column[]) => columns[0].label !== 'Keterangan';
+const noClass = 'w-10 border border-slate-300 p-2 text-center print:px-2 print:py-0.5';
+
 const format = (value: string | number, column: Column) =>
   typeof value !== 'number' ? value : column.kind === 'money' ? formatRupiah(value) : formatNumber(value);
 
@@ -191,6 +195,7 @@ export default function PrintReport({ bookings, tickets, categories, expenses, d
                 <table className="w-full border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 text-slate-900">
+                      {isNumbered(section.columns) && <th className={noClass}>No</th>}
                       {section.columns.map((column) => (
                         <th key={column.label} className={`border border-slate-300 p-2 print:px-2 print:py-0.5 ${column.kind ? 'text-right' : 'text-left'}`}>
                           {column.label}
@@ -201,13 +206,14 @@ export default function PrintReport({ bookings, tickets, categories, expenses, d
                   <tbody>
                     {section.rows.length === 0 && (
                       <tr>
-                        <td colSpan={section.columns.length} className="border border-slate-300 p-2 text-center text-slate-400 print:py-1">
+                        <td colSpan={section.columns.length + Number(isNumbered(section.columns))} className="border border-slate-300 p-2 text-center text-slate-400 print:py-1">
                           Tidak ada data.
                         </td>
                       </tr>
                     )}
                     {section.rows.map((row, i) => (
                       <tr key={i} className="break-inside-avoid">
+                        {isNumbered(section.columns) && <td className={noClass}>{i + 1}</td>}
                         {row.map((value, c) => (
                           <td key={c} className={`border border-slate-300 p-2 print:px-2 print:py-0.5 ${section.columns[c].kind ? 'whitespace-nowrap text-right' : ''}`}>
                             {format(value, section.columns[c])}
@@ -217,6 +223,7 @@ export default function PrintReport({ bookings, tickets, categories, expenses, d
                     ))}
                     {section.total && (
                       <tr className="break-inside-avoid bg-slate-50 font-black text-slate-900">
+                        {isNumbered(section.columns) && <td className={noClass} />}
                         {section.total.map((value, c) => (
                           <td key={c} className={`border border-slate-300 p-2 print:px-2 print:py-0.5 ${section.columns[c].kind ? 'whitespace-nowrap text-right' : ''}`}>
                             {format(value, section.columns[c])}

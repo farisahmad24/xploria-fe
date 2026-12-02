@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import SlantedTicket from '@/components/common/SlantedTicket';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import { formatNumber, formatRupiah, formatVisitDate } from '@/lib/bookings';
 import type { Booking, ValidationResult } from '@/types/ticket';
 import { QrScannerModal } from './QrScannerModal';
@@ -67,6 +68,8 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
       return matchStatus && matchType && matchSearch;
     });
   }, [bookings, statusFilter, typeFilter, searchLog]);
+
+  const table = useTablePager(filteredLog, [statusFilter, typeFilter, searchLog].join('|'));
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -329,6 +332,8 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
                 </select>
               </div>
 
+              <TableSize {...table.pager} />
+
               <div className="relative">
                 <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                   <Search className="h-3.5 w-3.5" />
@@ -366,13 +371,13 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
                     </td>
                   </tr>
                 ) : (
-                  filteredLog.map((b, idx) => {
+                  table.rows.map((b, idx) => {
                     const totalPcs = b.items.reduce((s, it) => s + it.quantity, 0);
                     const isValidated = b.status === 'validated';
 
                     return (
                       <tr key={b.id} className="transition hover:bg-slate-50/60">
-                        <td className="w-12 px-4 py-4 font-mono text-slate-400 text-center">{idx + 1}</td>
+                        <td className="w-12 px-4 py-4 font-mono text-slate-400 text-center">{table.start + idx + 1}</td>
                         <td className="w-44 px-5 py-4 font-mono font-bold text-[#286EF2]">{b.code}</td>
                         <td className="w-52 px-5 py-4">
                           <p className="font-bold text-slate-900 truncate">{b.visitorName}</p>
@@ -444,13 +449,14 @@ export default function ValidateTicket({ onValidate, bookings = [] }: ValidateTi
               </tbody>
             </table>
           </div>
+          <TablePager {...table.pager} />
         </div>
 
         {/* Footer Bar */}
         <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <span className="font-medium">
-              Menampilkan <strong className="text-slate-800">{filteredLog.length}</strong> tiket
+              Ditemukan <strong className="text-slate-800">{filteredLog.length}</strong> tiket
             </span>
             <span className="text-slate-300">•</span>
             <span>

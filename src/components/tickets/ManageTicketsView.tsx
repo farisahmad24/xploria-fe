@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import SlantedTicket from '@/components/common/SlantedTicket';
 import { formatRupiah, ticketPrice } from '@/lib/bookings';
@@ -229,6 +230,8 @@ export default function ManageTicketsView({
     return categories.find((c) => c.id === catId)?.name || catId;
   };
 
+  const table = useTablePager(filteredTickets, `${filterCategory}|${searchTerm}`);
+
   return (
     <div className="flex flex-col gap-6">
       {/* Filter and Action Bar */}
@@ -291,7 +294,7 @@ export default function ManageTicketsView({
       {/* 1. DAFTAR TIKET (Table View) */}
       <div className="flex min-h-[540px] flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
         <div>
-          <div className="flex items-center justify-between border-b border-ocean-50 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ocean-50 p-6">
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ocean-50 text-ocean-600">
                 <SlantedTicket className="h-5 w-5" />
@@ -299,10 +302,11 @@ export default function ManageTicketsView({
               <div>
                 <h2 className="text-base font-bold text-slate-900">Daftar Tiket Wisata</h2>
                 <p className="text-xs text-slate-400">
-                  Menampilkan {filteredTickets.length} jenis tiket
+                  Total {filteredTickets.length} jenis tiket
                 </p>
               </div>
             </div>
+            <TableSize {...table.pager} />
           </div>
 
           <div className="overflow-x-auto">
@@ -327,7 +331,7 @@ export default function ManageTicketsView({
                     </td>
                   </tr>
                 ) : (
-                  filteredTickets.map((t, idx) => {
+                  table.rows.map((t, idx) => {
                     const discount = t.discount || 0;
                     const finalPrice = ticketPrice(t);
                     const hasDiscount = discount > 0;
@@ -339,7 +343,7 @@ export default function ManageTicketsView({
                           !t.sellCounter && !t.sellOnline ? 'bg-slate-50/60 opacity-75' : ''
                         }`}
                       >
-                        <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400">{idx + 1}</td>
+                        <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400">{table.start + idx + 1}</td>
                         <td className="w-56 px-5 py-4">
                           <p className="font-bold text-slate-900 line-clamp-1" title={t.name}>{t.name}</p>
                           <span className="mt-0.5 inline-block rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-[#286EF2]">
@@ -446,13 +450,14 @@ export default function ManageTicketsView({
               </tbody>
             </table>
           </div>
+          <TablePager {...table.pager} />
         </div>
 
         {/* Footer Bar untuk menjaga konsistensi tinggi & proporsi frame */}
         <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <span className="font-medium">
-              Menampilkan <strong className="text-slate-800">{filteredTickets.length}</strong> jenis tiket
+              Total <strong className="text-slate-800">{filteredTickets.length}</strong> jenis tiket
             </span>
             <span className="text-slate-300">•</span>
             <span>

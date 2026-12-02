@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import BugReportDetailDrawer from '@/components/bug-report/BugReportDetailDrawer';
 import {
@@ -95,6 +96,8 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [reports, search, roleFilter, priorityFilter, statusFilter]);
+
+  const table = useTablePager(filtered, [search, roleFilter, priorityFilter, statusFilter].join('|'));
 
   const selected = selectedId ? reports.find((r) => r.id === selectedId) ?? null : null;
 
@@ -201,7 +204,7 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
               <div>
                 <h2 className="text-base font-bold text-slate-900">Daftar Tiket Kendala &amp; Laporan Sistem</h2>
                 <p className="text-xs text-slate-400">
-                  Menampilkan {filtered.length} dari total {reports.length} laporan kendala yang masuk
+                  {filtered.length} dari total {reports.length} laporan kendala yang masuk
                 </p>
               </div>
             </div>
@@ -234,7 +237,7 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
 
           {/* Filter Bar: Search + Role + Priority */}
           <div className="border-b border-slate-100 bg-slate-50/50 p-4 sm:px-6">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto]">
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
@@ -269,6 +272,8 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
                 <option value="medium">Sedang</option>
                 <option value="low">Rendah</option>
               </select>
+
+              <TableSize {...table.pager} />
             </div>
           </div>
 
@@ -277,6 +282,7 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
+                  <th className="w-12 px-4 py-4 text-center">No</th>
                   <th className="px-6 py-4">ID</th>
                   <th className="px-6 py-4">Tanggal</th>
                   <th className="px-6 py-4">Pelapor</th>
@@ -287,8 +293,9 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((r) => (
+                {table.rows.map((r, index) => (
                   <tr key={r.id} className="transition hover:bg-blue-50/40">
+                    <td className="w-12 px-4 py-4 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
                     <td className="whitespace-nowrap px-6 py-4 font-mono text-[11px] font-bold text-slate-600">{r.id}</td>
                     <td className="whitespace-nowrap px-6 py-4 text-xs text-slate-600">{formatDate(r.createdAt)}</td>
                     <td className="px-6 py-4">
@@ -331,7 +338,7 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
           {/* Daftar: kartu (mobile) */}
           <div className="space-y-3 p-4 md:hidden">
             {filtered.length === 0 && <EmptyState />}
-            {filtered.map((r) => (
+            {table.rows.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -353,13 +360,14 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
               </button>
             ))}
           </div>
+          <TablePager {...table.pager} />
         </div>
 
         {/* ── 3. FOOTER BAR (FRAME STABILITY) ── */}
         <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">
-              Menampilkan <strong className="text-slate-800">{filtered.length}</strong> dari{' '}
+              Ditemukan <strong className="text-slate-800">{filtered.length}</strong> dari{' '}
               <strong className="text-slate-800">{reports.length}</strong> laporan bug
             </span>
             <span className="text-slate-300">•</span>

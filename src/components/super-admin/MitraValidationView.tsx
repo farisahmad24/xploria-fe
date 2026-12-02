@@ -21,6 +21,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { MitraAccount, MitraCategory, MitraStatus } from '@/types/superAdmin';
 
 export interface MitraValidationViewProps {
@@ -70,6 +71,8 @@ export function MitraValidationView({
       return true;
     });
   }, [mitraList, selectedStatusFilter, selectedCategoryFilter, searchQuery]);
+
+  const table = useTablePager(filteredMitra, [selectedStatusFilter, selectedCategoryFilter, searchQuery].join('|'));
 
   return (
     <div className="space-y-6 animate-fadeIn font-sans">
@@ -252,7 +255,7 @@ export function MitraValidationView({
           </div>
 
           {/* Category Dropdown Filter */}
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <Layers className="h-3.5 w-3.5 text-slate-400" />
             <select
               value={selectedCategoryFilter}
@@ -267,6 +270,7 @@ export function MitraValidationView({
               <option value="Agrowisata & Edukasi">Agrowisata & Edukasi</option>
               <option value="Waterpark & Pemandian">Waterpark & Pemandian</option>
             </select>
+            <TableSize {...table.pager} />
           </div>
         </div>
 
@@ -298,6 +302,7 @@ export function MitraValidationView({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                <th className="w-12 px-3 py-4 text-center">No</th>
                 <th className="py-4 px-5">Destinasi & Kategori</th>
                 <th className="py-4 px-5">PIC & Kontak</th>
                 <th className="py-4 px-5">Kelengkapan Dokumen</th>
@@ -309,20 +314,21 @@ export function MitraValidationView({
             <tbody className="divide-y divide-slate-100">
               {filteredMitra.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     <Building2 className="mx-auto h-8 w-8 text-slate-300 mb-2" />
                     <p className="text-sm font-semibold text-slate-600">Tidak ada data pendaftaran mitra yang cocok.</p>
                     <p className="text-xs text-slate-400 mt-0.5">Silakan sesuaikan filter status atau kata kunci pencarian.</p>
                   </td>
                 </tr>
               ) : (
-                filteredMitra.map((item) => {
+                table.rows.map((item, index) => {
                   return (
                     <tr
                       key={item.id}
                       className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
                       onClick={() => onInspectMitra(item)}
                     >
+                      <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
                       {/* Destinasi & Kategori */}
                       <td className="py-4 px-5">
                         <div className="flex items-start gap-3">
@@ -447,10 +453,11 @@ export function MitraValidationView({
             </tbody>
           </table>
         </div>
+        <TablePager {...table.pager} />
 
         {/* Table Footer Summary */}
         <div className="flex items-center justify-between px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 text-xs text-slate-500">
-          <span>Menampilkan <strong>{filteredMitra.length}</strong> dari <strong>{totalCount}</strong> total mitra wisata terdaftar</span>
+          <span>Ditemukan <strong>{filteredMitra.length}</strong> dari <strong>{totalCount}</strong> total mitra wisata terdaftar</span>
           <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400">
             <span>Standar Verifikasi: UU No. 10/2009 & Regulasi Pariwisata Berkelanjutan</span>
           </div>

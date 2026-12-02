@@ -18,6 +18,7 @@ import {
   User,
   Wallet,
 } from 'lucide-react';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import { formatNumber, formatRupiah, generateCloseOrderRecap } from '@/lib/bookings';
 import type { Booking, CloseOrderRecap } from '@/types/ticket';
 import CloseOrderRecapModal from './CloseOrderRecapModal';
@@ -96,6 +97,9 @@ export default function CloseOrderHistoryView({
         b.paymentMethod.toLowerCase().includes(q)
     );
   }, [bookings, searchTx]);
+
+  const bookingTable = useTablePager(filteredBookings, searchTx);
+  const recapTable = useTablePager(recaps);
 
   const handleOpenCurrentPreview = () => {
     const recap = generateCloseOrderRecap(bookings, cashierName, sessionStartTime, new Date());
@@ -235,17 +239,20 @@ export default function CloseOrderHistoryView({
             </p>
           </div>
 
-          <div className="relative">
-            <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-              <Search className="h-3.5 w-3.5" />
+          <div className="flex flex-wrap items-center gap-3">
+            <TableSize {...bookingTable.pager} />
+            <div className="relative">
+              <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                <Search className="h-3.5 w-3.5" />
+              </div>
+              <input
+                type="text"
+                value={searchTx}
+                onChange={(e) => setSearchTx(e.target.value)}
+                placeholder="Cari kode atau nama..."
+                className="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#286EF2] focus:bg-white focus:outline-none"
+              />
             </div>
-            <input
-              type="text"
-              value={searchTx}
-              onChange={(e) => setSearchTx(e.target.value)}
-              placeholder="Cari kode atau nama..."
-              className="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#286EF2] focus:bg-white focus:outline-none"
-            />
           </div>
         </div>
 
@@ -253,6 +260,7 @@ export default function CloseOrderHistoryView({
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
               <tr>
+                <th className="w-12 px-4 py-4 text-center">No</th>
                 <th className="px-6 py-4">Kode Tiket</th>
                 <th className="px-6 py-4">Nama Wisatawan</th>
                 <th className="px-6 py-4">Tipe Pemesanan</th>
@@ -263,13 +271,14 @@ export default function CloseOrderHistoryView({
             <tbody className="divide-y divide-slate-100">
               {filteredBookings.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-slate-400">
+                  <td colSpan={6} className="py-10 text-center text-slate-400">
                     Tidak ada transaksi yang cocok.
                   </td>
                 </tr>
               ) : (
-                filteredBookings.map((b) => (
+                bookingTable.rows.map((b, index) => (
                   <tr key={b.id} className="transition hover:bg-slate-50/60">
+                    <td className="w-12 px-4 py-4 text-center font-mono text-xs text-slate-400">{bookingTable.start + index + 1}</td>
                     <td className="px-6 py-4 font-mono font-bold text-[#286EF2]">{b.code}</td>
                     <td className="px-6 py-4 font-semibold text-slate-800">{b.visitorName}</td>
                     <td className="px-6 py-4">
@@ -301,11 +310,12 @@ export default function CloseOrderHistoryView({
             </tbody>
           </table>
         </div>
+        <TablePager {...bookingTable.pager} />
       </div>
 
       {/* ── 3. TABEL RIWAYAT REKAPITULASI CLOSE ORDER ── */}
       <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card w-full">
-        <div className="flex items-center justify-between border-b border-slate-100 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-6">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#286EF2]">
               <Receipt className="h-5 w-5" />
@@ -317,12 +327,14 @@ export default function CloseOrderHistoryView({
               </p>
             </div>
           </div>
+          <TableSize {...recapTable.pager} />
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
               <tr>
+                <th className="w-12 px-4 py-4 text-center">No</th>
                 <th className="px-6 py-4">ID Rekap</th>
                 <th className="px-6 py-4">Waktu Close Order</th>
                 <th className="px-6 py-4">Operator Kasir</th>
@@ -335,13 +347,14 @@ export default function CloseOrderHistoryView({
             <tbody className="divide-y divide-slate-100">
               {recaps.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     Belum ada riwayat close order yang tercatat.
                   </td>
                 </tr>
               ) : (
-                recaps.map((r) => (
+                recapTable.rows.map((r, index) => (
                   <tr key={r.id} className="transition hover:bg-slate-50/60">
+                    <td className="w-12 px-4 py-4 text-center font-mono text-xs text-slate-400">{recapTable.start + index + 1}</td>
                     <td className="px-6 py-4 font-mono font-bold text-[#286EF2]">{r.id}</td>
                     <td className="px-6 py-4">
                       <p className="font-semibold text-slate-800">{r.closedAt}</p>
@@ -373,6 +386,7 @@ export default function CloseOrderHistoryView({
             </tbody>
           </table>
         </div>
+        <TablePager {...recapTable.pager} />
       </div>
 
       {/* Modal Format Rekapan Lengkap */}

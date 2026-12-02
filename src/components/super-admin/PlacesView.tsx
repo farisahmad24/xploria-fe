@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Plus, Search } from 'lucide-react';
 import Alert from '@/components/common/Alert';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import HoursEditor from '@/components/places/HoursEditor';
 import OfficialFields, { officialError } from '@/components/places/OfficialFields';
@@ -57,6 +58,8 @@ export default function PlacesView({ mitraList, onToast }: { mitraList: MitraAcc
       (!city || place.city === city) &&
       (!category || place.category === category)
   );
+
+  const table = useTablePager(shown, [query, city, category].join('|'));
 
   if (editing) {
     const isNew = !places.some((place) => place.id === editing.id);
@@ -121,59 +124,65 @@ export default function PlacesView({ mitraList, onToast }: { mitraList: MitraAcc
             <option key={item}>{item}</option>
           ))}
         </select>
+        <TableSize {...table.pager} />
       </div>
 
-      <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white shadow-card">
-        <table className="w-full text-left text-sm text-slate-600">
-          <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <tr>
-              {['Nama', 'Kabupaten / Kota', 'Pengelola', 'Jual Online', 'Aksi'].map((title) => (
-                <th key={title} className="px-5 py-4">
-                  {title}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {shown.length === 0 && (
+      <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm text-slate-600">
+            <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <td colSpan={5} className="px-5 py-12 text-center text-slate-400">
-                  Tidak ada tempat yang cocok.
-                </td>
+                <th className="w-12 px-3 py-4 text-center">No</th>
+                {['Nama', 'Kabupaten / Kota', 'Pengelola', 'Jual Online', 'Aksi'].map((title) => (
+                  <th key={title} className="px-5 py-4">
+                    {title}
+                  </th>
+                ))}
               </tr>
-            )}
-            {shown.map((place) => {
-              const manager = managerInfo(place);
-              return (
-                <tr key={place.id}>
-                  <td className="px-5 py-4">
-                    <p className="font-bold text-slate-900">{place.name}</p>
-                    <p className="text-xs text-slate-400">
-                      {place.category}
-                      {place.lat === null && ' · titik belum diisi'}
-                      {place.temporarilyClosed && ' · tutup sementara'}
-                    </p>
-                  </td>
-                  <td className="px-5 py-4">{place.city}</td>
-                  <td className="px-5 py-4">{manager.name}</td>
-                  <td className="px-5 py-4">{manager.online}</td>
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditing(place);
-                        window.scrollTo({ top: 0 });
-                      }}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#286EF2] hover:bg-blue-50"
-                    >
-                      Ubah
-                    </button>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-12 text-center text-slate-400">
+                    Tidak ada tempat yang cocok.
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              )}
+              {table.rows.map((place, index) => {
+                const manager = managerInfo(place);
+                return (
+                  <tr key={place.id}>
+                    <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
+                    <td className="px-5 py-4">
+                      <p className="font-bold text-slate-900">{place.name}</p>
+                      <p className="text-xs text-slate-400">
+                        {place.category}
+                        {place.lat === null && ' · titik belum diisi'}
+                        {place.temporarilyClosed && ' · tutup sementara'}
+                      </p>
+                    </td>
+                    <td className="px-5 py-4">{place.city}</td>
+                    <td className="px-5 py-4">{manager.name}</td>
+                    <td className="px-5 py-4">{manager.online}</td>
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditing(place);
+                          window.scrollTo({ top: 0 });
+                        }}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#286EF2] hover:bg-blue-50"
+                      >
+                        Ubah
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <TablePager {...table.pager} />
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import type { Refund } from '@/lib/refunds';
 
-const base = { destinationName: 'Pantai Ploria Indah' };
+const base = { destinationName: 'Pantai Xploria Indah' };
 
 /** Data contoh. Di sistem asli, status refund dikirim oleh server. */
 export const initialRefunds: Refund[] = [

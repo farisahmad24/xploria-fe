@@ -164,7 +164,7 @@ export const seedRegistrations: MitraRegistration[] = [
     submittedAt: '2026-08-12T09:00:00+07:00',
     destination: placeData('TMP-001'),
     operatorType: 'badan_usaha',
-    operatorName: 'PT Ploria Bahari Nusantara',
+    operatorName: 'PT Xploria Bahari Nusantara',
     fullName: 'Manajer Wisata 1',
     position: 'Direktur Operasional',
     email: 'wisata1@xploria.com',

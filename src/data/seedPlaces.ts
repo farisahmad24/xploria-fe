@@ -10,7 +10,7 @@ export const initialPlaces: Place[] = [
   {
     ...base,
     id: 'TMP-001',
-    name: 'Pantai Ploria Indah',
+    name: 'Pantai Xploria Indah',
     category: 'Pantai & Bahari',
     city: 'Kabupaten Lampung Selatan',
     district: 'Kalianda',

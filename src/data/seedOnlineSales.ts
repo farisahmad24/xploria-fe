@@ -6,7 +6,7 @@ export const initialOnlineRules: OnlineRules = { validityDays: 3, refundable: tr
 
 export const initialOnlineActivation: OnlineActivation = {
   accountId: 'demo',
-  destinationName: 'Pantai Ploria Indah',
+  destinationName: 'Pantai Xploria Indah',
   bankName: 'Bank Contoh',
   accountNumber: '0000123456',
   accountHolder: 'Manajer Wisata 1',

@@ -18,7 +18,7 @@ export default function WelcomeBanner() {
       <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 lg:p-10">
         <h1 className="text-2xl font-bold leading-[1.2] text-ocean-900 sm:text-3xl lg:text-[32px]">
           Selamat Datang,
-          <span className="block text-ocean-600">di Ploria!</span>
+          <span className="block text-ocean-600">di Xploria!</span>
         </h1>
         <p className="max-w-md text-sm leading-relaxed text-slate-500 sm:text-base">
           Kelola pariwisata desa dengan mudah dan efisien.

@@ -175,19 +175,19 @@ export default function Sidebar({
         className={`fixed inset-y-0 left-0 z-50 flex w-80 flex-col overflow-hidden bg-white text-slate-800 shadow-2xl transition-[transform,width] duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none print:hidden ${collapsed ? 'lg:w-20' : 'lg:w-72'
           } ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        {/* Header: Centered Logo + "Ploria Agency" */}
+        {/* Header: Centered Logo + "Xploria Agency" */}
         <div className="relative flex h-[72px] shrink-0 flex-row items-start justify-center gap-2.5 px-5 pt-4">
           {collapsed ? (
             <img
               src={logoHorizontal}
-              alt="Ploria Logo"
+              alt="Xploria Logo"
               className="h-10 w-10 object-cover object-left drop-shadow-sm select-none"
             />
           ) : (
             <div className="flex flex-col items-center gap-1">
               <img
                 src={logoHorizontal}
-                alt="Ploria Logo"
+                alt="Xploria Logo"
                 className="h-10 w-auto max-w-[180px] object-contain drop-shadow-sm select-none"
               />
               <p className={`text-[11px] text-slate-500 font-medium whitespace-nowrap leading-snug ${hideWhenCollapsed}`}>
@@ -222,10 +222,10 @@ export default function Sidebar({
                   aria-expanded={hasSubItems ? isExpanded : undefined}
                   aria-current={isActive ? 'page' : undefined}
                   title={collapsed ? group.title : undefined}
-                  className={`sidebar-curved-tab flex items-center gap-3.5 px-3 py-3 text-left text-sm ${isActive ? 'w-full' : 'w-[calc(100%-0.75rem)]'} ${collapsed ? 'lg:justify-center lg:gap-0 lg:px-0 lg:mr-0' : ''
+                  className={`sidebar-curved-tab flex items-center gap-3.5 px-3 py-3 text-left text-sm outline-none focus:outline-none focus-visible:outline-none focus:ring-0 active:outline-none ${isActive ? 'w-full' : 'w-[calc(100%-0.75rem)]'} ${collapsed ? 'lg:justify-center lg:gap-0 lg:px-0 lg:mr-0' : ''
                     } ${isActive
                       ? 'sidebar-curved-tab-active'
-                      : 'rounded-full font-semibold text-slate-700 hover:bg-[#E6F2FD]'
+                      : 'rounded-full font-semibold text-slate-700 hover:bg-[#E6F2FD] active:shadow-[0_4px_12px_rgba(40,110,242,0.18)]'
                     }`}
                 >
                   <GroupIcon
@@ -245,7 +245,7 @@ export default function Sidebar({
                 {/* ── Dropdown Sub-Items (saat ringkas: tampil sebagai deretan ikon) ── */}
                 {hasSubItems && isExpanded && (
                   <div
-                    className={`relative my-1.5 pl-3.5 border-l-2 border-slate-200 space-y-1 animate-fadeIn ${collapsed ? 'lg:ml-0 lg:mr-0 lg:pl-0 lg:border-l-0 lg:space-y-1.5' : 'ml-6 mr-4'
+                    className={`relative my-1.5 pl-3.5 space-y-1 animate-fadeIn ${collapsed ? 'lg:ml-0 lg:mr-0 lg:pl-0 lg:space-y-1.5' : 'ml-6 mr-4'
                       }`}
                   >
                     {group.items.map((item) => {
@@ -269,10 +269,10 @@ export default function Sidebar({
                           type="button"
                           onClick={() => handleSubItemClick(item)}
                           title={collapsed ? item.label : undefined}
-                          className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs transition-all duration-150 ${collapsed ? 'lg:justify-center lg:gap-0 lg:px-0' : ''
+                          className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs outline-none focus:outline-none focus-visible:outline-none focus:ring-0 active:outline-none focus:shadow-[0_4px_14px_rgba(15,23,42,0.10),0_2px_6px_rgba(40,110,242,0.16)] active:shadow-[0_4px_14px_rgba(15,23,42,0.12),0_2px_6px_rgba(40,110,242,0.20)] transition-all duration-150 ${collapsed ? 'lg:justify-center lg:gap-0 lg:px-0' : ''
                             } ${isSubActive
-                              ? 'bg-[#E6F2FD] border border-[#286EF2]/20 text-[#286EF2] font-bold shadow-sm'
-                              : 'font-medium text-slate-600 hover:bg-[#E6F2FD] hover:text-slate-900'
+                              ? 'bg-white text-[#286EF2] font-bold shadow-[0_4px_14px_rgba(15,23,42,0.10),0_2px_6px_rgba(40,110,242,0.16)]'
+                              : 'font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-[0_2px_8px_rgba(15,23,42,0.07)]'
                             }`}
                         >
                           {SubIcon ? (

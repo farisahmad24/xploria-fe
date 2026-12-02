@@ -125,7 +125,7 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
 
             {/* Header Titles */}
             <div className="mt-7 sm:mt-8">
-              <span className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+              <span className="block text-xs font-bold uppercase tracking-[0.12em] text-[#286EF2] mb-1.5">
                 SELAMAT DATANG
               </span>
               <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl lg:text-[34px] tracking-tight leading-tight">
@@ -133,9 +133,9 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
                 <span className="text-[#286EF2]">.</span>
               </h1>
               <p className="mt-1.5 text-xs sm:text-sm text-slate-500">
-                Pengelola wisata baru?{' '}
+                Belum punya akun?{' '}
                 <button type="button" onClick={onRegister} className="font-bold text-[#286EF2] hover:underline">
-                  Ajukan jadi mitra
+                  Daftarkan akun
                 </button>
               </p>
             </div>
@@ -222,7 +222,7 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
           {/* Footer Copyright */}
           <div className="pt-4 border-t border-slate-100/80">
             <p className="text-[11px] text-slate-400">
-              © 2026 Ploria Tourism Network • Sistem Manajemen Tiket Wisata
+              © 2026 Xploria Tourism Network • Sistem Manajemen Tiket Wisata
             </p>
           </div>
         </div>

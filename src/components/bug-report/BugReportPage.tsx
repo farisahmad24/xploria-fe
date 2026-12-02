@@ -169,7 +169,7 @@ export default function BugReportPage({ role, onToast }: BugReportPageProps) {
             Laporkan Kendala
           </h1>
           <p className="text-sm text-slate-500">
-            Bantu kami memperbaiki sistem Ploria dengan melaporkan kendala yang Anda temui.
+            Bantu kami memperbaiki sistem Xploria dengan melaporkan kendala yang Anda temui.
           </p>
         </div>
 
@@ -404,7 +404,7 @@ export default function BugReportPage({ role, onToast }: BugReportPageProps) {
           )}
         </div>
         <span className="text-[11px] text-slate-400">
-          Sistem Layanan Pelaporan &amp; Perbaikan Bug Ploria
+          Sistem Layanan Pelaporan &amp; Perbaikan Bug Xploria
         </span>
       </div>
     </div>

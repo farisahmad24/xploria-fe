@@ -24,7 +24,7 @@ export default function AppLogo({
       {/* Logo dari folder src/assets/logo; skema putih dibuat monokrom putih agar terlihat di latar gelap */}
       <img
         src={logoHorizontal}
-        alt="Ploria Logo"
+        alt="Xploria Logo"
         style={{
           height: `${size}px`,
           width: 'auto',

@@ -88,7 +88,7 @@ export const initialDestinationInfo: DestinationInfo = {
     'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80',
   ],
   // 2. Nama Tempat
-  name: 'Pantai Ploria Indah',
+  name: 'Pantai Xploria Indah',
   tagline: 'Pesona Bahari Tropis & Konservasi Terumbu Karang',
   // 3. Lokasi
   location: 'Jl. Bahari Nusantara No. 88, Desa Wisata Karang Indah, Malang, Jawa Timur',
@@ -112,7 +112,7 @@ export const initialDestinationInfo: DestinationInfo = {
   ],
   // 8. Kontak Manajer
   contactPhone: '+62 812-3456-7890 / (021) 7890-4321',
-  contactEmail: 'info@ploria.id',
+  contactEmail: 'info@xploria.id',
   managerContact: 'Manajer Wisata 1 (Manajer Operasional Wisata - 0812-9876-5432)',
   // 9. Pilihan tiket (harga terendah/penawaran terbaik)
   lowestTicketPrice: 15000,
@@ -146,7 +146,7 @@ export const initialReviews: VisitorReview[] = [
       author: 'Manajer Wisata 1',
       role: 'Manager Operasional',
       message:
-        'Terima kasih banyak atas kunjungannya Mas Rendra! Senang mendengar liburan keluarga Anda menyenangkan di Ploria.',
+        'Terima kasih banyak atas kunjungannya Mas Rendra! Senang mendengar liburan keluarga Anda menyenangkan di Xploria.',
       date: demoLabel(-1),
     },
   },

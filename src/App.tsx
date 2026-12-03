@@ -64,6 +64,7 @@ import {
   toIsoDate,
   validateTicketCode,
 } from '@/lib/bookings';
+import { usePageTransition, withTransition } from '@/lib/usePageTransition';
 import type { UserRole } from '@/types/roles';
 import type { Booking, BookingDraft, ValidationResult } from '@/types/ticket';
 
@@ -96,6 +97,7 @@ function App() {
     | { page: 'staff'; email: string }
   >({ page: 'login' });
 
+  const pageRef = usePageTransition(`${currentRole}|${activeNav}`);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [query, setQuery] = useState('');
@@ -159,9 +161,11 @@ function App() {
 
   // Handle Login from LoginPage
   const handleLogin = (role: UserRole) => {
-    setCurrentRole(role);
-    localStorage.setItem(ROLE_STORAGE_KEY, role);
-    setActiveNav(role === 'superadmin' ? 'validasi-mitra' : 'mo-dash');
+    withTransition(() => {
+      setCurrentRole(role);
+      localStorage.setItem(ROLE_STORAGE_KEY, role);
+      setActiveNav(role === 'superadmin' ? 'validasi-mitra' : 'mo-dash');
+    });
     showToast(`Berhasil login sebagai ${roleProfiles[role].title}`);
   };
 
@@ -169,17 +173,20 @@ function App() {
   const requestLogout = () => setConfirmLogout(true);
   const handleLogout = () => {
     setConfirmLogout(false);
-    localStorage.removeItem(ROLE_STORAGE_KEY);
-    endMitraSession();
-    endStaffSession();
-    setCurrentRole(null);
-    setActiveNav('');
+    // Sesi diakhiri bersamaan dengan role, agar staf tidak dianggap dicabut aksesnya.
+    withTransition(() => {
+      localStorage.removeItem(ROLE_STORAGE_KEY);
+      endMitraSession();
+      endStaffSession();
+      setCurrentRole(null);
+      setActiveNav('');
+    });
     showToast('Anda telah logout dari sesi.', 'info');
   };
 
   // Handle Navigation Selection
   const handleNavSelect = (id: string) => {
-    setActiveNav(id);
+    withTransition(() => setActiveNav(id));
   };
 
   // Buka halaman "Profil Saya" / "Laporkan Bug" sesuai role yang sedang login
@@ -266,17 +273,18 @@ function App() {
 
   // If user is not logged in, render LoginPage / pengajuan mitra
   if (!currentRole) {
-    const showLogin = () => setAuthView({ page: 'login' });
-    const showStatus = (email: string) => setAuthView({ page: 'status', email });
+    const openAuth = (view: typeof authView) => withTransition(() => setAuthView(view));
+    const showLogin = () => openAuth({ page: 'login' });
+    const showStatus = (email: string) => openAuth({ page: 'status', email });
 
     return (
       <>
         {authView.page === 'login' && (
           <LoginPage
             onLogin={handleLogin}
-            onRegister={() => setAuthView({ page: 'register' })}
+            onRegister={() => openAuth({ page: 'register' })}
             onShowStatus={showStatus}
-            onShowStaffGate={(email) => setAuthView({ page: 'staff', email })}
+            onShowStaffGate={(email) => openAuth({ page: 'staff', email })}
           />
         )}
         {authView.page === 'staff' && (
@@ -287,7 +295,7 @@ function App() {
               showLogin();
             }}
             onBackToLogin={showLogin}
-            onRegisterMitra={() => setAuthView({ page: 'register' })}
+            onRegisterMitra={() => openAuth({ page: 'register' })}
             onToast={showToast}
           />
         )}
@@ -305,7 +313,7 @@ function App() {
           <MitraStatusPage
             email={authView.email}
             onBackToLogin={showLogin}
-            onResubmit={() => setAuthView({ page: 'register', email: authView.email })}
+            onResubmit={() => openAuth({ page: 'register', email: authView.email })}
           />
         )}
         <Toast toast={toast} />
@@ -722,7 +730,7 @@ function App() {
           onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
         />
 
-        <main className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 print:block print:p-0 print:m-0 print:gap-0">
+        <main ref={pageRef} className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8 print:block print:p-0 print:m-0 print:gap-0">
           {renderMainContent()}
         </main>
       </div>

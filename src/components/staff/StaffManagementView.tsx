@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Mail, UserPlus } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, Mail, UserPlus, X } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
@@ -28,8 +28,7 @@ type Props = { destinationName: string; onToast: ToastFn };
 type View =
   | { page: 'list' }
   | { page: 'invite' }
-  | { page: 'edit'; record: StaffRecord }
-  | { page: 'email'; record: StaffRecord };
+  | { page: 'edit'; record: StaffRecord };
 
 const statusBadge = (record: StaffRecord): [string, string] => {
   if (isExpired(record)) return ['Kedaluwarsa', 'bg-slate-100 text-slate-600'];
@@ -64,6 +63,9 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
   const table = useTablePager(staff);
   const [view, setView] = useState<View>({ page: 'list' });
   const [removing, setRemoving] = useState<StaffRecord | null>(null);
+  const [toggling, setToggling] = useState<StaffRecord | null>(null);
+  const deactivating = toggling?.status === 'active';
+  const [emailPreview, setEmailPreview] = useState<StaffRecord | null>(null);
   const back = () => setView({ page: 'list' });
 
   const report = (saved: boolean, message: string) =>
@@ -77,8 +79,10 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
         onBack={back}
         onInvite={(email, role, access) => {
           const record = inviteStaff({ placeAccount: account, email, role, access });
-          report(!!record, `Undangan untuk ${email} dibuat.`);
-          if (record) setView({ page: 'email', record });
+          // Sukses cukup lewat popup; toast di tengah layar akan menutupinya.
+          if (!record) return report(false, '');
+          setEmailPreview(record);
+          back();
         }}
         onSave={(id, role, access) => {
           report(updateStaff(id, { role, access }), 'Hak akses diperbarui. Berlaku saat staf membuka menu berikutnya.');
@@ -86,10 +90,6 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
         }}
       />
     );
-  }
-
-  if (view.page === 'email') {
-    return <EmailPreview record={view.record} destinationName={destinationName} onBack={back} />;
   }
 
   return (
@@ -151,21 +151,20 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
                             className={actionClass}
                             onClick={() => {
                               const next = { status: 'pending' as const, invitedAt: new Date().toISOString() };
-                              const saved = updateStaff(record.id, next);
-                              report(saved, `Undangan untuk ${record.email} dikirim ulang.`);
-                              if (saved) setView({ page: 'email', record: { ...record, ...next } });
+                              if (updateStaff(record.id, next)) setEmailPreview({ ...record, ...next });
+                              else report(false, '');
                             }}
                           >
                             Kirim ulang
                           </button>
                         )}
                         {record.status === 'active' && (
-                          <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'inactive' }), 'Staf dinonaktifkan.')}>
+                          <button type="button" className={actionClass} onClick={() => setToggling(record)}>
                             Nonaktifkan
                           </button>
                         )}
                         {record.status === 'inactive' && (
-                          <button type="button" className={actionClass} onClick={() => report(updateStaff(record.id, { status: 'active' }), 'Staf diaktifkan kembali.')}>
+                          <button type="button" className={actionClass} onClick={() => setToggling(record)}>
                             Aktifkan
                           </button>
                         )}
@@ -194,6 +193,34 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
           setRemoving(null);
         }}
       />
+
+      <ConfirmDialog
+        open={toggling !== null}
+        tone={deactivating ? 'error' : 'info'}
+        title={deactivating ? 'Nonaktifkan Staf?' : 'Aktifkan Staf?'}
+        message={
+          toggling
+            ? deactivating
+              ? `Yakin ingin menonaktifkan ${toggling.email}? Staf ini tidak bisa masuk sampai diaktifkan kembali.`
+              : `Yakin ingin mengaktifkan ${toggling.email}? Staf ini bisa masuk lagi dengan hak akses sebelumnya.`
+            : ''
+        }
+        confirmLabel={deactivating ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'}
+        onCancel={() => setToggling(null)}
+        onConfirm={() => {
+          if (toggling) {
+            report(
+              updateStaff(toggling.id, { status: deactivating ? 'inactive' : 'active' }),
+              deactivating ? 'Staf dinonaktifkan.' : 'Staf diaktifkan kembali.'
+            );
+          }
+          setToggling(null);
+        }}
+      />
+
+      {emailPreview && (
+        <EmailPreview record={emailPreview} destinationName={destinationName} onClose={() => setEmailPreview(null)} />
+      )}
     </div>
   );
 }
@@ -229,11 +256,11 @@ function StaffForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-5">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <BackButton onClick={onBack} />
-      <h1 className="text-2xl font-black tracking-tight text-slate-900">{initial ? 'Ubah Role & Hak Akses' : 'Undang Staf'}</h1>
+      <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{initial ? 'Ubah Role & Hak Akses' : 'Undang Staf'}</h1>
 
-      <div className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-card">
+      <div className="grid gap-5 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-card sm:p-6 md:grid-cols-2">
         <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
           Email akun wisatawan
           <input
@@ -265,14 +292,14 @@ function StaffForm({
           </select>
         </label>
 
-        <fieldset>
+        <fieldset className="min-w-0 md:col-span-2">
           <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">Hak akses</legend>
-          <div className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200">
+          <div className="mt-2 grid gap-3 md:grid-cols-2">
             {ACCESS_GROUPS.map((group) => {
               // Akses laporan Admin melekat pada role (hanya lihat), tidak bisa dicabut.
               const locked = group.key === 'laporan' && isReportViewer(role);
               return (
-                <label key={group.key} className={`flex items-start gap-3 px-3 py-2.5 ${locked ? 'cursor-default' : 'cursor-pointer'}`}>
+                <label key={group.key} className={`flex items-start gap-3 rounded-2xl border border-slate-200 px-4 py-3 ${locked ? 'cursor-default' : 'cursor-pointer'}`}>
                   <input
                     type="checkbox"
                     checked={locked || access.includes(group.key)}
@@ -309,37 +336,56 @@ function StaffForm({
   );
 }
 
-function EmailPreview({ record, destinationName, onBack }: { record: StaffRecord; destinationName: string; onBack: () => void }) {
+function EmailPreview({ record, destinationName, onClose }: { record: StaffRecord; destinationName: string; onClose: () => void }) {
   const registered = !!findTraveler(record.email);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
-    <div className="flex max-w-xl flex-col gap-5">
-      <BackButton onClick={onBack} />
-      <Alert tone="warning" title="Simulasi: email tidak benar-benar dikirim">
-        Di bawah ini pratinjaunya. Staf menerima undangan dengan login ke web memakai email tersebut.
-      </Alert>
-      <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
-        <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs text-slate-500">
-          <p className="flex items-center gap-1.5">
-            <Mail className="h-3.5 w-3.5" /> Kepada: <b className="text-slate-800">{record.email}</b>
-          </p>
-          <p className="mt-1">Subjek: Undangan menjadi {ROLE_LABEL[record.role]} di {destinationName}</p>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+      <div className="animate-fadeIn fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pratinjau email undangan"
+        className="animate-scaleUp relative flex max-h-[90vh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-6"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-lg font-black text-slate-900">Undangan Berhasil Dibuat</h3>
+          <button type="button" autoFocus onClick={onClose} aria-label="Tutup" className="rounded-xl p-2 text-slate-500 hover:bg-slate-100">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-        <div className="space-y-3 p-5 text-sm text-slate-700">
-          <p>Halo,</p>
-          <p>
-            Kamu diundang menjadi <b>{ROLE_LABEL[record.role]}</b> di <b>{destinationName}</b>.
-          </p>
-          <p className="inline-block rounded-xl bg-[#286EF2] px-4 py-2 text-xs font-bold text-white">Buka undangan</p>
-          <p>
-            {registered
-              ? 'Masuk ke web pengelola dengan akun Xploria kamu, lalu pilih Terima atau Tolak.'
-              : 'Belum punya akun? Daftar di aplikasi Xploria dengan email ini, lalu masuk ke web pengelola.'}
-          </p>
-          <p className="text-xs text-slate-400">
-            Berlaku {INVITE_DAYS} hari, sampai {inviteExpiresAt(record).toLocaleDateString('id-ID', { dateStyle: 'long' })}.
-          </p>
-        </div>
-      </article>
+        <article className="shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs text-slate-500">
+            <p className="flex flex-wrap items-center gap-1.5">
+              <Mail className="h-3.5 w-3.5" /> Kepada: <b className="break-all text-slate-800">{record.email}</b>
+            </p>
+            <p className="mt-1">Subjek: Undangan menjadi {ROLE_LABEL[record.role]} di {destinationName}</p>
+          </div>
+          <div className="space-y-3 p-5 text-sm text-slate-700">
+            <p>Halo,</p>
+            <p>
+              Kamu diundang menjadi <b>{ROLE_LABEL[record.role]}</b> di <b>{destinationName}</b>.
+            </p>
+            <p className="inline-block rounded-xl bg-[#286EF2] px-4 py-2 text-xs font-bold text-white">Buka undangan</p>
+            <p>
+              {registered
+                ? 'Masuk ke web pengelola dengan akun Xploria kamu, lalu pilih Terima atau Tolak.'
+                : 'Belum punya akun? Daftar di aplikasi Xploria dengan email ini, lalu masuk ke web pengelola.'}
+            </p>
+            <p className="text-xs text-slate-400">
+              Berlaku {INVITE_DAYS} hari, sampai {inviteExpiresAt(record).toLocaleDateString('id-ID', { dateStyle: 'long' })}.
+            </p>
+          </div>
+        </article>
+      </div>
     </div>
   );
 }

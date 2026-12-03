@@ -100,6 +100,11 @@ export default function BookingCalendarView({ bookings, cashierName }: BookingCa
 
   return (
     <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Kalender Jadwal Mendatang</h1>
+        <p className="text-sm text-slate-500">Lihat pesanan dan jumlah pengunjung per tanggal kunjungan.</p>
+      </div>
+
       {/* ── KONTENER UTAMA SIDE-BY-SIDE ───────────────────────── */}
       <div className="overflow-hidden rounded-[32px] border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xl shadow-slate-200/70">
         {/* Top Navbar */}
@@ -135,7 +140,7 @@ export default function BookingCalendarView({ bookings, cashierName }: BookingCa
                 <p className="text-[10px] text-slate-400">Kasir Loket</p>
               </div>
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-[#286EF2] to-sky-400 text-white text-xs font-black shadow-sm">
-                SR
+                KW
               </div>
             </div>
           </div>

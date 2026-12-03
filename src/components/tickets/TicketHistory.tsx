@@ -260,10 +260,10 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
       {selectedBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+            className="animate-fadeIn fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
             onClick={() => setSelectedBooking(null)}
           />
-          <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+          <div className="animate-scaleUp relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
             <button
               type="button"
               onClick={() => setSelectedBooking(null)}

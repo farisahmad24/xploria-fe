@@ -47,7 +47,87 @@
 }
 
 .animate-fade-in-up {
-  animation: fade-in-up 0.4s ease-out both;
+  animation: fade-in-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scale-up {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.animate-fadeIn {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-scaleUp {
+  animation: scale-up 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-fadeIn,
+  .animate-scaleUp {
+    animation: none;
+  }
+}
+
+/* ─── Peralihan layar (withTransition) ───
+   Sidebar dan header tetap diam; isi halaman lama hilang dulu, lalu yang baru muncul. */
+.app-sidebar {
+  view-transition-name: app-sidebar;
+}
+
+.app-header {
+  view-transition-name: app-header;
+}
+
+/* Klik tetap bisa dilakukan selama peralihan. */
+::view-transition {
+  pointer-events: none;
+  background: #E6F2FD;
+}
+
+::view-transition-group(*),
+::view-transition-old(*) {
+  animation: none;
+}
+
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(root) {
+  animation: fade-out 0.09s ease-in both;
+}
+
+::view-transition-new(root) {
+  animation: fade-in 0.22s ease-out 0.09s both;
+}
+
+::view-transition-old(app-sidebar),
+::view-transition-old(app-header) {
+  display: none;
+}
+
+/* Masuk ke dasbor: sidebar dan header baru ikut memudar masuk. */
+::view-transition-new(app-sidebar):only-child,
+::view-transition-new(app-header):only-child {
+  animation: fade-in 0.28s ease-out both;
 }
 
 /* ─── Sidebar Curved Tab Active State (Inverted Border Radius) ─── */

@@ -111,7 +111,7 @@ export default function ReportsView({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div>
-          <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">{TITLES[activeTab]}</h1>
+          <h1 className="text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">{TITLES[activeTab]}</h1>
           <p className="text-sm text-slate-500">Data analitik terintegrasi untuk evaluasi kinerja dan akuntabilitas wisata.</p>
         </div>      </div>
 

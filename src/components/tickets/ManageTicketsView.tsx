@@ -477,10 +477,10 @@ export default function ManageTicketsView({
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-ocean-950/60 backdrop-blur-sm"
+            className="animate-fadeIn fixed inset-0 bg-ocean-950/60 backdrop-blur-sm"
             onClick={() => setModalOpen(false)}
           />
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+          <div className="animate-scaleUp relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
             <button
               type="button"
               onClick={() => setModalOpen(false)}

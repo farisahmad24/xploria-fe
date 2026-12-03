@@ -41,7 +41,7 @@ export function SuperAdminSidebar({ activeTab, onSelectTab, badges, onLogout, op
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-80 flex-col overflow-hidden bg-white text-slate-800 shadow-2xl transition-[transform,width] duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none print:hidden ${
+        className={`app-sidebar fixed inset-y-0 left-0 z-50 flex w-80 flex-col overflow-hidden bg-white text-slate-800 shadow-2xl transition-[transform,width] duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none print:hidden ${
           collapsed ? 'lg:w-20' : 'lg:w-72'
         } ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >

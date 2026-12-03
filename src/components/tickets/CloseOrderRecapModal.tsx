@@ -53,10 +53,10 @@ export default function CloseOrderRecapModal({
   return (
     <div className="recap-print-root fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
       {/* Backdrop */}
-      <div className="print:hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="animate-fadeIn print:hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal Dialog */}
-      <div className="recap-print-dialog relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div className="animate-scaleUp recap-print-dialog relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
         {/* Header Dokumen */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 px-6 py-5 sm:px-8">
           <div>

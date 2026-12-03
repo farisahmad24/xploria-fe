@@ -154,7 +154,7 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
           <h1 className="text-2xl font-black text-slate-900 tracking-tight sm:text-3xl">
             Laporan Bug
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-sm text-slate-500">
             Tinjau laporan bug dari Admin, Kasir, dan MANAJER, lalu perbarui status penanganannya.
           </p>
         </div>

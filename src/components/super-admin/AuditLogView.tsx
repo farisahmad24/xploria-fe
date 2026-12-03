@@ -216,21 +216,19 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
   return (
     <div className="space-y-6">
       {/* Header Halaman */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-              Sistem Keamanan & Kepatuhan
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Audit Log Sistem</h1>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight sm:text-3xl">Audit Log Sistem</h1>
           <p className="text-sm text-slate-500">
             Jejak digital kronologis atas setiap keputusan verifikasi, pembekuan, dan perubahan status akun mitra wisata.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+            Sistem Keamanan & Kepatuhan
+          </span>
           <button
             onClick={handleExportCSV}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 hover:border-slate-300 transition shadow-sm active:scale-95"

@@ -22,6 +22,7 @@ import ChangeRequestsView from '@/components/super-admin/ChangeRequestsView';
 import RefundsView from '@/components/super-admin/RefundsView';
 import { linkApprovedMitra, reviewChangeRequest, useChangeRequests } from '@/lib/places';
 import { useRefunds } from '@/lib/refunds';
+import { withTransition } from '@/lib/usePageTransition';
 import type { ChangeRequest } from '@/types/place';
 
 interface SuperAdminPortalProps {
@@ -38,13 +39,18 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
 
   // Pindah menu selalu menutup halaman pemeriksaan
   const selectTab = (tab: SuperAdminTab) => {
-    setSelectedId(null);
-    setActiveTab(tab);
+    withTransition(() => {
+      setSelectedId(null);
+      setActiveTab(tab);
+    });
   };
 
   const inspectMitra = (mitra: MitraAccount) => {
-    setSelectedId(mitra.id);
-    window.scrollTo({ top: 0 });
+    withTransition(() => {
+      setActiveTab('validasi-mitra');
+      setSelectedId(mitra.id);
+      window.scrollTo({ top: 0 });
+    });
   };
 
   // Jumlah mitra berstatus PENDING
@@ -194,10 +200,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
       pendingChangeCount={pendingChangeCount}
       pendingRefundCount={pendingRefundCount}
       mitraList={mitraList}
-      onOpenMitra={(mitra) => {
-        setActiveTab('validasi-mitra');
-        inspectMitra(mitra);
-      }}
+      onOpenMitra={inspectMitra}
       profile={sessionProfile}
       onOpenProfile={() => selectTab('profil')}
       onLogout={onLogout}
@@ -215,7 +218,7 @@ export const SuperAdminPortal: React.FC<SuperAdminPortalProps> = ({ onLogout }) 
             <MitraInspectionPage
               key={selectedMitra.id}
               mitra={selectedMitra}
-              onBack={() => setSelectedId(null)}
+              onBack={() => withTransition(() => setSelectedId(null))}
               onApprove={handleApproveMitra}
               onReject={handleRejectMitra}
               onSuspend={handleSuspendMitra}

@@ -3,6 +3,7 @@ import { Bell, Building2, ChevronDown, LogOut, Menu, Search, User, X } from 'luc
 import { SUPER_ADMIN_MENU, SuperAdminSidebar } from './SuperAdminSidebar';
 import ProfileAvatar from '@/components/common/ProfileAvatar';
 import { useDismiss } from '@/lib/useDismiss';
+import { usePageTransition } from '@/lib/usePageTransition';
 import type { SessionProfile } from '@/types/profile';
 import type { MitraAccount, SuperAdminTab } from '@/types/superAdmin';
 
@@ -39,6 +40,7 @@ export function SuperAdminLayout({
   onLogout,
   children,
 }: Props) {
+  const pageRef = usePageTransition(activeTab);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -93,7 +95,7 @@ export function SuperAdminLayout({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Header — styling sama dengan Header.tsx */}
-        <header className="sticky top-0 z-30 border-b border-ocean-100/80 bg-white/90 backdrop-blur-md">
+        <header className="app-header sticky top-0 z-30 border-b border-ocean-100/80 bg-white/90 backdrop-blur-md">
           <div className="flex h-[72px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -273,7 +275,7 @@ export function SuperAdminLayout({
           </div>
         </header>
 
-        <main className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main ref={pageRef} className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

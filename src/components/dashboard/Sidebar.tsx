@@ -172,7 +172,7 @@ export default function Sidebar({
 
       {/* Sidebar Panel */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-80 flex-col overflow-hidden bg-white text-slate-800 shadow-2xl transition-[transform,width] duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none print:hidden ${collapsed ? 'lg:w-20' : 'lg:w-72'
+        className={`app-sidebar fixed inset-y-0 left-0 z-50 flex w-80 flex-col overflow-hidden bg-white text-slate-800 shadow-2xl transition-[transform,width] duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:shadow-none print:hidden ${collapsed ? 'lg:w-20' : 'lg:w-72'
           } ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* Header: Centered Logo + "Xploria Agency" */}
@@ -243,53 +243,61 @@ export default function Sidebar({
                 </button>
 
                 {/* ── Dropdown Sub-Items (saat ringkas: tampil sebagai deretan ikon) ── */}
-                {hasSubItems && isExpanded && (
+                {/* Tinggi 0fr <-> 1fr: submenu membuka dan menutup halus tanpa perlu tahu tingginya. */}
+                {hasSubItems && (
                   <div
-                    className={`relative my-1.5 pl-3.5 space-y-1 animate-fadeIn ${collapsed ? 'lg:ml-0 lg:mr-0 lg:pl-0 lg:space-y-1.5' : 'ml-6 mr-4'
+                    className={`grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-out motion-reduce:transition-none ${isExpanded ? 'visible grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'
                       }`}
                   >
-                    {group.items.map((item) => {
-                      const SubIcon = item.icon;
-                      const isSubActive =
-                        activeId === item.id ||
-                        (group.id === 'kasir-dash' &&
-                          (activeId === 'kasir-dash' || activeId === 'kasir' || activeId === 'Dashboard') &&
-                          item.id === 'kasir-dash-overview') ||
-                        (group.id === 'kasir-dash' &&
-                          (activeId === 'kasir-calendar' || activeId === 'kasir-dash-calendar') &&
-                          item.id === 'kasir-dash-calendar') ||
-                        (group.id === 'mo-tiket' && (activeId === 'mo-tiket' || activeId === 'tiket') && item.id === 'mo-tiket-manage') ||
-                        (group.id === 'admin-tiket' && activeId === 'admin-tiket' && item.id === 'admin-tiket-manage') ||
-                        (group.id === 'mo-laporan' && activeId === 'mo-laporan' && item.id === 'mo-report-visitors-cat') ||
-                        (group.id === 'admin-laporan' && activeId === 'admin-laporan' && item.id === 'admin-report-visitors-cat');
+                    <div className="min-h-0 overflow-hidden">
+                      <div
+                        className={`relative my-1.5 pl-3.5 space-y-1 ${collapsed ? 'lg:ml-0 lg:mr-0 lg:pl-0 lg:space-y-1.5' : 'ml-6 mr-4'
+                          }`}
+                      >
+                        {group.items.map((item) => {
+                          const SubIcon = item.icon;
+                          const isSubActive =
+                            activeId === item.id ||
+                            (group.id === 'kasir-dash' &&
+                              (activeId === 'kasir-dash' || activeId === 'kasir' || activeId === 'Dashboard') &&
+                              item.id === 'kasir-dash-overview') ||
+                            (group.id === 'kasir-dash' &&
+                              (activeId === 'kasir-calendar' || activeId === 'kasir-dash-calendar') &&
+                              item.id === 'kasir-dash-calendar') ||
+                            (group.id === 'mo-tiket' && (activeId === 'mo-tiket' || activeId === 'tiket') && item.id === 'mo-tiket-manage') ||
+                            (group.id === 'admin-tiket' && activeId === 'admin-tiket' && item.id === 'admin-tiket-manage') ||
+                            (group.id === 'mo-laporan' && activeId === 'mo-laporan' && item.id === 'mo-report-visitors-cat') ||
+                            (group.id === 'admin-laporan' && activeId === 'admin-laporan' && item.id === 'admin-report-visitors-cat');
 
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => handleSubItemClick(item)}
-                          title={collapsed ? item.label : undefined}
-                          className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs outline-none focus:outline-none focus-visible:outline-none focus:ring-0 active:outline-none focus:shadow-[0_4px_14px_rgba(15,23,42,0.10),0_2px_6px_rgba(40,110,242,0.16)] active:shadow-[0_4px_14px_rgba(15,23,42,0.12),0_2px_6px_rgba(40,110,242,0.20)] transition-all duration-150 ${collapsed ? 'lg:justify-center lg:gap-0 lg:px-0' : ''
-                            } ${isSubActive
-                              ? 'bg-white text-[#286EF2] font-bold shadow-[0_4px_14px_rgba(15,23,42,0.10),0_2px_6px_rgba(40,110,242,0.16)]'
-                              : 'font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-[0_2px_8px_rgba(15,23,42,0.07)]'
-                            }`}
-                        >
-                          {SubIcon ? (
-                            <SubIcon
-                              className={`h-4 w-4 shrink-0 ${isSubActive ? 'text-[#286EF2]' : 'text-slate-400'
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleSubItemClick(item)}
+                              title={collapsed ? item.label : undefined}
+                              className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-xs outline-none focus:outline-none focus-visible:outline-none focus:ring-0 active:outline-none focus:shadow-[0_4px_14px_rgba(15,23,42,0.10),0_2px_6px_rgba(40,110,242,0.16)] active:shadow-[0_4px_14px_rgba(15,23,42,0.12),0_2px_6px_rgba(40,110,242,0.20)] transition-all duration-150 ${collapsed ? 'lg:justify-center lg:gap-0 lg:px-0' : ''
+                                } ${isSubActive
+                                  ? 'bg-white text-[#286EF2] font-bold shadow-[0_4px_14px_rgba(15,23,42,0.10),0_2px_6px_rgba(40,110,242,0.16)]'
+                                  : 'font-medium text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-[0_2px_8px_rgba(15,23,42,0.07)]'
                                 }`}
-                            />
-                          ) : (
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full shrink-0 ${isSubActive ? 'bg-[#286EF2]' : 'bg-slate-300'
-                                }`}
-                            />
-                          )}
-                          <span className={`truncate leading-snug ${hideWhenCollapsed}`}>{item.label}</span>
-                        </button>
-                      );
-                    })}
+                            >
+                              {SubIcon ? (
+                                <SubIcon
+                                  className={`h-4 w-4 shrink-0 ${isSubActive ? 'text-[#286EF2]' : 'text-slate-400'
+                                    }`}
+                                />
+                              ) : (
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${isSubActive ? 'bg-[#286EF2]' : 'bg-slate-300'
+                                    }`}
+                                />
+                              )}
+                              <span className={`truncate leading-snug ${hideWhenCollapsed}`}>{item.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

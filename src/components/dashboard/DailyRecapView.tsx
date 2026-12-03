@@ -80,7 +80,7 @@ export default function DailyRecapView({ bookings, onToast }: DailyRecapViewProp
           <p className="text-xs font-bold uppercase tracking-wider text-ocean-600">
             Admin • Dasbor
           </p>
-          <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">
+          <h1 className="text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">
             Rekap Pendapatan Harian &amp; Sesi Kasir
           </h1>
           <p className="text-sm text-slate-500">

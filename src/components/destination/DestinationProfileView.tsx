@@ -206,9 +206,6 @@ export default function DestinationProfileView({
       {/* Header Halaman & Action Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-[#286EF2] uppercase tracking-wider mb-1">
-           
-          </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight sm:text-3xl">
             Kelola Profil &amp; Informasi Wisata
           </h1>

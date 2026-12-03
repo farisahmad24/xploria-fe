@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ToastFn } from '@/components/common/feedback';
 import BookingForm from '@/components/tickets/BookingForm';
 import CloseOrderConfirmModal from '@/components/tickets/CloseOrderConfirmModal';
@@ -67,6 +67,13 @@ export default function TicketsPage({
   };
 
   const [tab, setTab] = useState<TicketTab>(() => resolveInitialTab(initialTab));
+  const [lastInitialTab, setLastInitialTab] = useState(initialTab);
+
+  // Disesuaikan saat render, bukan lewat effect, agar judul dan isi menu lama tidak sempat tampil.
+  if (lastInitialTab !== initialTab) {
+    setLastInitialTab(initialTab);
+    setTab(resolveInitialTab(initialTab));
+  }
 
   // Close Order & Kasir Session State
   const [isSessionOpen, setIsSessionOpen] = useState(true);
@@ -76,12 +83,6 @@ export default function TicketsPage({
   const sessionBookings = bookingsPaidOn(bookings, toIsoDate(new Date())).filter((b) => b.channel !== 'online');
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [activeRecapModal, setActiveRecapModal] = useState<CloseOrderRecap | null>(null);
-
-  useEffect(() => {
-    if (initialTab) {
-      setTab(resolveInitialTab(initialTab));
-    }
-  }, [initialTab, isKasir]);
 
   // Eksekusi Close Order:
   // 1. Kunci transaksi pada sesi ini
@@ -110,7 +111,7 @@ export default function TicketsPage({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
         
-          <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">
+          <h1 className="text-2xl font-black text-slate-900 sm:text-3xl tracking-tight">
             {tab === 'kelola-tiket' && 'Mengelola Jenis Tiket'}
             {tab === 'kategori' && 'Mengelola Kategori Tiket'}
             {tab === 'pesan' && 'Pemesanan Tiket & Loket Transaksi'}

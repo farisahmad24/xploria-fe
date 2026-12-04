@@ -122,22 +122,17 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
               </div>
 
             </div>
+          </div>
 
+          <div className="flex flex-1 flex-col justify-center py-8">
             {/* Header Titles */}
-            <div className="mt-7 sm:mt-8">
-              <span className="block text-xs font-bold uppercase tracking-[0.12em] text-[#286EF2] mb-1.5">
+            <div>
+              <span className="mb-4 block text-2xl font-black uppercase leading-tight tracking-tight text-[#286EF2] sm:text-3xl lg:text-[34px]">
                 SELAMAT DATANG
               </span>
-              <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl lg:text-[34px] tracking-tight leading-tight">
+              <h1 className="text-xl font-black text-slate-900 sm:text-2xl lg:text-[28px] tracking-tight leading-tight">
                 Masuk ke akun
-                <span className="text-[#286EF2]">.</span>
               </h1>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-500">
-                Belum punya akun?{' '}
-                <button type="button" onClick={onRegister} className="font-bold text-[#286EF2] hover:underline">
-                  Daftarkan akun
-                </button>
-              </p>
             </div>
 
             {/* Form Fields Container */}
@@ -216,6 +211,13 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
                 <span>{checking ? 'Memeriksa...' : 'Masuk'}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
+
+              <p className="pt-2 text-center text-xs sm:text-sm text-slate-500">
+                Belum punya akun?{' '}
+                <button type="button" onClick={onRegister} className="font-bold text-[#286EF2] hover:underline">
+                  Daftarkan akun
+                </button>
+              </p>
             </form>
           </div>
 
@@ -231,7 +233,7 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
         <div className="relative hidden w-full lg:flex lg:w-[48%] h-full overflow-hidden bg-slate-900 select-none">
           {/* Nature Scenic Image: Pantai Karang Gigi Hiu */}
           <img
-            src="/login-bg.jpg"
+            src="/login.png"
             alt="Destinasi Wisata Pantai Karang"
             className="h-full w-full object-cover object-center filter saturate-[1.08] contrast-[1.03]"
           />

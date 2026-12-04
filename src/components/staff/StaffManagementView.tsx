@@ -63,6 +63,7 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
   const table = useTablePager(staff);
   const [view, setView] = useState<View>({ page: 'list' });
   const [removing, setRemoving] = useState<StaffRecord | null>(null);
+  const [editing, setEditing] = useState<StaffRecord | null>(null);
   const [toggling, setToggling] = useState<StaffRecord | null>(null);
   const deactivating = toggling?.status === 'active';
   const [emailPreview, setEmailPreview] = useState<StaffRecord | null>(null);
@@ -142,7 +143,7 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex flex-wrap gap-1.5">
-                        <button type="button" onClick={() => setView({ page: 'edit', record })} className={actionClass}>
+                        <button type="button" onClick={() => setEditing(record)} className={actionClass}>
                           Ubah akses
                         </button>
                         {waiting && (
@@ -195,6 +196,19 @@ export default function StaffManagementView({ destinationName, onToast }: Props)
       />
 
       <ConfirmDialog
+        open={editing !== null}
+        tone="info"
+        title="Ubah Akses Staf?"
+        message={editing ? `Yakin ingin mengubah role dan hak akses ${editing.email}?` : ''}
+        confirmLabel="Ya, Lanjutkan"
+        onCancel={() => setEditing(null)}
+        onConfirm={() => {
+          if (editing) setView({ page: 'edit', record: editing });
+          setEditing(null);
+        }}
+      />
+
+      <ConfirmDialog
         open={toggling !== null}
         tone={deactivating ? 'error' : 'info'}
         title={deactivating ? 'Nonaktifkan Staf?' : 'Aktifkan Staf?'}
@@ -242,6 +256,7 @@ function StaffForm({
   const [role, setRole] = useState<StaffRole>(initial?.role ?? 'kasir');
   const [access, setAccess] = useState<AccessKey[]>(initial?.access ?? DEFAULT_ACCESS.kasir);
   const [error, setError] = useState('');
+  const [confirming, setConfirming] = useState(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -251,7 +266,7 @@ function StaffForm({
       setError(problem);
       return;
     }
-    if (initial) onSave(initial.id, role, access);
+    if (initial) setConfirming(true);
     else onInvite(email.trim().toLowerCase(), role, access);
   };
 
@@ -332,6 +347,21 @@ function StaffForm({
       <button type="submit" className={primaryClass}>
         {initial ? 'Simpan' : 'Kirim Undangan'}
       </button>
+
+      {initial && (
+        <ConfirmDialog
+          open={confirming}
+          tone="info"
+          title="Simpan Perubahan Akses?"
+          message={`Yakin ingin mengubah role dan hak akses ${initial.email} menjadi ${ROLE_LABEL[role]}? Perubahan berlaku saat staf membuka menu berikutnya.`}
+          confirmLabel="Ya, Simpan"
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            onSave(initial.id, role, access);
+          }}
+        />
+      )}
     </form>
   );
 }

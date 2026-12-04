@@ -1,4 +1,5 @@
 import { Coins, Receipt, Ticket, Users, Wallet, type LucideIcon } from 'lucide-react';
+import SummaryCard from '@/components/common/SummaryCard';
 import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import PeriodFilter from '@/components/reports/PeriodFilter';
@@ -43,14 +44,7 @@ const TITLES: Record<ReportTabType, string> = {
   tickets: 'Laporan & Rekap Penjualan Tiket',
 };
 
-type Card = { label: string; value: string; note: string; Icon: LucideIcon; tone: string };
-
-const TONE = {
-  orange: 'from-[#FFA66E] via-[#FFC283] to-[#FFE49C]',
-  purple: 'from-[#C49CF2] via-[#DDA6EE] to-[#F6C6EC]',
-  pink: 'from-[#FFA3B8] via-[#FFC0CE] to-[#FFE0E8]',
-  green: 'from-[#7EE3A4] via-[#B4EFA0] to-[#D8F79E]',
-};
+type Card = { label: string; value: string; note: string; Icon: LucideIcon };
 
 export default function ReportsView({
   activeTab,
@@ -83,24 +77,24 @@ export default function ReportsView({
   const revenueOf = (channel: 'loket' | 'online') =>
     sales.filter((b) => (b.channel ?? 'loket') === channel).reduce((sum, b) => sum + b.total, 0);
 
-  const card = (label: string, value: string, note: string, Icon: LucideIcon, tone: string): Card => ({ label, value, note, Icon, tone });
-  const revenueCard = card('Pendapatan Tiket', formatRupiah(totalRevenue), `${formatNumber(sales.length)} transaksi`, Wallet, TONE.purple);
-  const soldCard = card('Tiket Terjual', `${formatNumber(soldPeople)} Orang`, 'Dari transaksi di periode ini', Ticket, TONE.orange);
-  const expenseCard = card('Biaya Operasional', formatRupiah(totalExpenses), `${costs.length} catatan`, Receipt, TONE.pink);
-  const netCard = card('Laba Bersih', formatRupiah(netIncome), 'Pendapatan dikurangi biaya', Coins, TONE.green);
+  const card = (label: string, value: string, note: string, Icon: LucideIcon): Card => ({ label, value, note, Icon });
+  const revenueCard = card('Pendapatan Tiket', formatRupiah(totalRevenue), `${formatNumber(sales.length)} transaksi`, Wallet);
+  const soldCard = card('Tiket Terjual', `${formatNumber(soldPeople)} Orang`, 'Dari transaksi di periode ini', Ticket);
+  const expenseCard = card('Biaya Operasional', formatRupiah(totalExpenses), `${costs.length} catatan`, Receipt);
+  const netCard = card('Laba Bersih', formatRupiah(netIncome), 'Pendapatan dikurangi biaya', Coins);
 
   const cards: Record<ReportTabType, Card[]> = {
     'visitors-cat': [
       soldCard,
-      card('Pengunjung Masuk', `${formatNumber(enteredPeople)} Orang`, 'Dipindai di gerbang', Users, TONE.green),
+      card('Pengunjung Masuk', `${formatNumber(enteredPeople)} Orang`, 'Dipindai di gerbang', Users),
       revenueCard,
     ],
     finance: [revenueCard, expenseCard, netCard],
     tickets: [
       revenueCard,
       soldCard,
-      card('Penjualan Loket', formatRupiah(revenueOf('loket')), 'Dibayar di tempat', Receipt, TONE.pink),
-      card('Penjualan Online', formatRupiah(revenueOf('online')), 'Dibayar lewat aplikasi', Coins, TONE.green),
+      card('Penjualan Loket', formatRupiah(revenueOf('loket')), 'Dibayar di tempat', Receipt),
+      card('Penjualan Online', formatRupiah(revenueOf('online')), 'Dibayar lewat aplikasi', Coins),
     ],
     'revenue-sharing': [revenueCard, expenseCard, netCard],
     print: [],
@@ -119,16 +113,9 @@ export default function ReportsView({
 
       {cards[activeTab].length > 0 && (
         <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 print:hidden ${cards[activeTab].length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-          {cards[activeTab].map(({ label, value, note, Icon, tone }) => (
-            <div key={label} data-testid="kartu" className={`rounded-2xl bg-gradient-to-br p-5 text-slate-900 shadow-card ${tone}`}>
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-700">{label}</p>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/50 text-slate-800">
-                  <Icon className="h-4 w-4" />
-                </div>
-              </div>
-              <p className="mt-1 text-2xl font-black text-slate-900">{value}</p>
-              <p className="mt-1 text-xs font-semibold text-slate-700">{note}</p>
+          {cards[activeTab].map(({ label, value, note, Icon }, index) => (
+            <div key={label} data-testid="kartu">
+              <SummaryCard index={index} Icon={Icon} label={label} value={value} note={note} />
             </div>
           ))}
         </div>

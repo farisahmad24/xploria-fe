@@ -2,6 +2,7 @@ import { CheckCircle2, Users, Wallet, TrendingUp, type LucideIcon } from 'lucide
 import SlantedTicket from '@/components/common/SlantedTicket';
 import type { StatItem } from '@/data/dashboardData';
 import { buildSmoothPath } from '@/lib/chartPath';
+import { cardTheme } from '@/lib/cardTheme';
 
 const iconById: Record<StatItem['id'], LucideIcon | typeof SlantedTicket> = {
   tickets: SlantedTicket,
@@ -10,35 +11,7 @@ const iconById: Record<StatItem['id'], LucideIcon | typeof SlantedTicket> = {
   revenue: Wallet,
 };
 
-const cardTheme: Record<
-  StatItem['id'],
-  {
-    gradient: string;
-    iconBg: string;
-    accent: string;
-  }
-> = {
-  tickets: {
-    gradient: 'bg-gradient-to-br from-[#8FD3FA] via-[#A9DFFB] to-[#C6EEFF]',
-    iconBg: '#1B7FC4',
-    accent: '#1B6FA8',
-  },
-  validated: {
-    gradient: 'bg-gradient-to-br from-[#7EE3A4] via-[#B4EFA0] to-[#D8F79E]',
-    iconBg: '#12956A',
-    accent: '#11805A',
-  },
-  visitors: {
-    gradient: 'bg-gradient-to-br from-[#FFA66E] via-[#FFC283] to-[#FFE49C]',
-    iconBg: '#E0701E',
-    accent: '#B45309',
-  },
-  revenue: {
-    gradient: 'bg-gradient-to-br from-[#C49CF2] via-[#DDA6EE] to-[#F6C6EC]',
-    iconBg: '#7C4DC2',
-    accent: '#6B3FB0',
-  },
-};
+const themeIndex: Record<StatItem['id'], number> = { tickets: 0, validated: 1, visitors: 2, revenue: 3 };
 
 function buildSparkPath(points: number[], width: number, height: number) {
   const max = Math.max(...points);
@@ -71,7 +44,7 @@ function Sparkline({ points, color }: { points: number[]; color: string }) {
 
 export default function StatCard({ item, delay }: { item: StatItem; delay: number }) {
   const Icon = iconById[item.id];
-  const theme = cardTheme[item.id];
+  const theme = cardTheme(themeIndex[item.id]);
 
   return (
     <article

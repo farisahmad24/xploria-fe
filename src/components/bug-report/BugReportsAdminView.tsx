@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
+import SummaryCard from '@/components/common/SummaryCard';
 import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import BugReportDetailDrawer from '@/components/bug-report/BugReportDetailDrawer';
@@ -116,32 +117,28 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
       label: 'Total Laporan',
       value: counts.total,
       tag: 'Semua',
-      gradient: 'from-[#1E6BFF] via-[#286EF2] to-[#60A5FA]',
-      icon: <Layers className="h-4 w-4" />,
+      Icon: Layers,
     },
     {
       id: 'pending' as StatusFilter,
       label: 'Menunggu Ditinjau',
       value: counts.pending,
       tag: 'Pending',
-      gradient: 'from-[#D97706] via-[#F59E0B] to-[#FBBF24]',
-      icon: <Clock className="h-4 w-4" />,
+      Icon: Clock,
     },
     {
       id: 'in_progress' as StatusFilter,
       label: 'Sedang Diproses',
       value: counts.in_progress,
       tag: 'Diproses',
-      gradient: 'from-[#0284C7] via-[#0EA5E9] to-[#38BDF8]',
-      icon: <RefreshCw className="h-4 w-4" />,
+      Icon: RefreshCw,
     },
     {
       id: 'done' as StatusFilter,
       label: 'Selesai',
       value: counts.done,
       tag: 'Selesai',
-      gradient: 'from-[#059669] via-[#10B981] to-[#34D399]',
-      icon: <CheckCircle2 className="h-4 w-4" />,
+      Icon: CheckCircle2,
     },
   ];
 
@@ -161,35 +158,19 @@ export default function BugReportsAdminView({ onToast }: BugReportsAdminViewProp
       </div>
 
       {/* ── 1. KPI Summary Cards (Konsisten Gradient & Active Ring) ── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
-        {summaryCards.map((card) => {
-          const isSelected = statusFilter === card.id;
-          return (
-            <div
-              key={card.label}
-              onClick={() => setStatusFilter(card.id)}
-              className={`cursor-pointer rounded-2xl p-4 sm:p-5 transition-all text-white shadow-sm hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br ${card.gradient} ${isSelected
-                ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-                : 'opacity-95 hover:opacity-100'
-                }`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-                  {card.label}
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
-                  {card.icon}
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-black text-white">{card.value}</span>
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase text-white tracking-wide">
-                  {card.tag}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {summaryCards.map((card, index) => (
+          <SummaryCard
+            key={card.id}
+            index={index}
+            Icon={card.Icon}
+            label={card.label}
+            value={card.value}
+            note={card.tag}
+            active={statusFilter === card.id}
+            onClick={() => setStatusFilter(card.id)}
+          />
+        ))}
       </div>
 
       {/* ── 2. UNIFIED FRAME CONTAINER (KONSISTEN MIN-HEIGHT & FOOTER) ── */}

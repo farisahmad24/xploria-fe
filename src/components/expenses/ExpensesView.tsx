@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { ToastFn } from '@/components/common/feedback';
 import { formatRupiah, toIsoDate } from '@/lib/bookings';
 import type { OperationalExpense } from '@/types/roles';
@@ -46,8 +47,10 @@ export default function ExpensesView({ expenses, onSave, user, canDeleteAll, onT
   const [filter, setFilter] = useState('');
   const [removing, setRemoving] = useState<OperationalExpense | null>(null);
 
-  const shown = filter ? expenses.filter((item) => item.isoDate === filter) : expenses;
-  const days = [...new Set(shown.map(dayKey))].sort((a, b) => b.localeCompare(a));
+  const shown = (filter ? expenses.filter((item) => item.isoDate === filter) : expenses)
+    .slice()
+    .sort((a, b) => dayKey(b).localeCompare(dayKey(a)) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  const table = useTablePager(shown, filter);
 
   const canDelete = (item: OperationalExpense) =>
     canDeleteAll ||
@@ -125,56 +128,81 @@ export default function ExpensesView({ expenses, onSave, user, canDeleteAll, onT
         </button>
       </form>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <label className={labelClass}>
-          Lihat tanggal
-          <input type="date" max={today} value={filter} onChange={(e) => setFilter(e.target.value)} className={`${inputClass} w-48`} />
-        </label>
-        {filter && (
-          <button type="button" onClick={() => setFilter('')} className="text-xs font-bold text-[#286EF2] hover:underline">
-            Tampilkan semua tanggal
-          </button>
-        )}
-        <p className="ml-auto text-sm text-slate-600">
-          Total ditampilkan: <b className="text-rose-700">{formatRupiah(total(shown))}</b>
-        </p>
-      </div>
+      <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:flex-wrap sm:items-end">
+          <label className={labelClass}>
+            Lihat tanggal
+            <input type="date" max={today} value={filter} onChange={(e) => setFilter(e.target.value)} className={`${inputClass} w-48`} />
+          </label>
+          {filter && (
+            <button type="button" onClick={() => setFilter('')} className="pb-3 text-left text-xs font-bold text-[#286EF2] hover:underline">
+              Tampilkan semua tanggal
+            </button>
+          )}
+          <div className="sm:ml-auto">
+            <TableSize {...table.pager} />
+          </div>
+        </div>
 
-      {days.length === 0 && (
-        <p className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center text-sm text-slate-400">
-          Belum ada pengeluaran tercatat.
-        </p>
-      )}
-
-      {days.map((day) => {
-        const items = shown.filter((item) => dayKey(item) === day);
-        return (
-          <section key={day} data-testid="hari" className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
-            <header className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-5 py-3">
-              <h2 className="text-sm font-black text-slate-900">{items[0].date}</h2>
-              <p className="text-sm font-bold text-rose-700">{formatRupiah(total(items))}</p>
-            </header>
-            <ul className="divide-y divide-slate-100">
-              {items.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-800">{item.description}</p>
-                    <p className="text-xs text-slate-500">
-                      {item.category} · Dicatat oleh {item.approvedBy}
-                    </p>
-                  </div>
-                  <p className="whitespace-nowrap text-sm font-bold text-slate-900">{formatRupiah(item.amount)}</p>
-                  {canDelete(item) && (
-                    <button type="button" onClick={() => setRemoving(item)} aria-label={`Hapus ${item.description}`} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </li>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm text-slate-600">
+            <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="w-12 px-3 py-4 text-center">No</th>
+                <th className="px-5 py-4">Tanggal</th>
+                <th className="px-5 py-4">Keterangan</th>
+                <th className="px-5 py-4">Kategori</th>
+                <th className="px-5 py-4">Dicatat oleh</th>
+                <th className="px-5 py-4 text-right">Nominal</th>
+                <th className="w-20 px-5 py-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-5 py-12 text-center text-slate-400">Belum ada pengeluaran tercatat.</td>
+                </tr>
+              )}
+              {table.rows.map((item, index) => (
+                <tr key={item.id} className="transition-colors hover:bg-slate-50/60">
+                  <td className="w-12 px-3 py-4 text-center font-mono text-xs text-slate-400">{table.start + index + 1}</td>
+                  <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item.date}</td>
+                  <td className="px-5 py-4 font-bold text-slate-800">{item.description}</td>
+                  <td className="px-5 py-4">
+                    <span className="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{item.category}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500">{item.approvedBy}</td>
+                  <td className="whitespace-nowrap px-5 py-4 text-right font-bold text-slate-900">{formatRupiah(item.amount)}</td>
+                  <td className="w-20 px-5 py-4 text-center">
+                    {canDelete(item) ? (
+                      <button
+                        type="button"
+                        onClick={() => setRemoving(item)}
+                        aria-label={`Hapus ${item.description}`}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    ) : (
+                      <span className="text-slate-300">-</span>
+                    )}
+                  </td>
+                </tr>
               ))}
-            </ul>
-          </section>
-        );
-      })}
+            </tbody>
+            {shown.length > 0 && (
+              <tfoot className="border-t border-slate-200 bg-slate-50 font-bold">
+                <tr>
+                  <td colSpan={5} className="px-5 py-4 text-slate-700">Total {shown.length} pengeluaran</td>
+                  <td className="whitespace-nowrap px-5 py-4 text-right text-rose-700">{formatRupiah(total(shown))}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+        <TablePager {...table.pager} />
+      </div>
 
       <ConfirmDialog
         open={removing !== null}

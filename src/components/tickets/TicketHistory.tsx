@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Barcode as BarcodeIcon,
   Calendar,
   CheckCircle2,
   Clock,
@@ -18,11 +17,6 @@ import type { Booking, BookingStatus, BookingType } from '@/types/ticket';
 
 type FilterStatus = 'all' | BookingStatus;
 type FilterType = 'all' | BookingType;
-
-const statusStyle: Record<BookingStatus, { label: string; className: string }> = {
-  booked: { label: 'Terjadwal / Menunggu', className: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/50' },
-  validated: { label: 'Tervalidasi / Masuk', className: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/50' },
-};
 
 const paymentIcons: Record<string, string> = {
   cash: 'Tunai',
@@ -135,27 +129,23 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
                 <th className="w-48 px-5 py-4">No Invoice &amp; Pesanan</th>
                 <th className="w-48 px-5 py-4">Pengunjung</th>
                 <th className="w-36 px-5 py-4">Tgl Kunjungan</th>
-                <th className="w-36 px-5 py-4">Barcode E-Tiket</th>
                 <th className="w-28 px-5 py-4 text-center">Jumlah Tiket</th>
                 <th className="w-36 px-5 py-4 text-right whitespace-nowrap">Total Harga</th>
-                <th className="w-36 px-5 py-4 text-center">Status</th>
                 <th className="w-28 px-4 py-4 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {visible.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-24 text-center text-slate-400 text-sm">
+                  <td colSpan={7} className="py-24 text-center text-slate-400 text-sm">
                     Tidak ada transaksi pemesanan yang sesuai dengan filter yang dipilih.
                   </td>
                 </tr>
               ) : (
                 table.rows.map((b, index) => {
                   const quantity = b.ticketCount ?? b.items.reduce((sum, item) => sum + item.quantity, 0);
-                  const status = statusStyle[b.status] || statusStyle.booked;
                   const invoice = b.invoiceNo || `INV-${b.code}`;
                   const orderCode = b.orderNo || b.code;
-                  const barcodeCode = b.barcode || `BC-${b.code}`;
                   const totalPrice = b.totalPrice ?? b.total;
 
                   return (
@@ -184,22 +174,11 @@ export default function TicketHistory({ bookings }: TicketHistoryProps) {
                           {b.bookingType === 'hari_ini' ? 'Hari Ini' : 'Mendatang'}
                         </span>
                       </td>
-                      <td className="w-36 px-5 py-4">
-                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-mono font-bold text-slate-800 border border-slate-200/80">
-                          <BarcodeIcon className="h-3.5 w-3.5 text-slate-600" />
-                          <span>{barcodeCode}</span>
-                        </div>
-                      </td>
                       <td className="w-28 px-5 py-4 text-center font-bold text-slate-800">
                         {quantity} lembar
                       </td>
                       <td className="w-36 px-5 py-4 text-right font-extrabold text-slate-900 whitespace-nowrap">
                         {formatRupiah(totalPrice)}
-                      </td>
-                      <td className="w-36 px-5 py-4 text-center">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${status.className}`}>
-                          {status.label}
-                        </span>
                       </td>
                       <td className="w-28 px-4 py-4 text-center">
                         <button

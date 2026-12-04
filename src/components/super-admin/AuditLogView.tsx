@@ -16,6 +16,7 @@ import {
   Building2,
   RefreshCw
 } from 'lucide-react';
+import SummaryCard from '@/components/common/SummaryCard';
 import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import { AuditLogEntry, MitraStatus } from '../../types/superAdmin';
 
@@ -241,101 +242,26 @@ export const AuditLogView: React.FC<AuditLogViewProps> = ({ auditLogs }) => {
       </div>
 
       {/* KPI Cards Ringkasan Audit */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        {/* Card 1: TOTAL ENTRI LOG (Dark Slate) */}
-        <div
-          onClick={() => setActionFilter('ALL')}
-          className={`cursor-pointer p-4 sm:p-5 rounded-2xl shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#334155] via-[#475569] to-[#64748B] text-white ${
-            actionFilter === 'ALL'
-              ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-              : 'opacity-95 hover:opacity-100'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider">TOTAL ENTRI LOG</span>
-            <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
-              <FileText className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white">{stats.total}</div>
-          <p className="text-xs text-white/90 mt-1">Seluruh jejak terekam</p>
-        </div>
-
-        {/* Card 2: DISETUJUI (Hijau Emerald) */}
-        <div
-          onClick={() => setActionFilter('APPROVE')}
-          className={`cursor-pointer p-4 sm:p-5 rounded-2xl shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#059669] via-[#10B981] to-[#34D399] text-white ${
-            actionFilter === 'APPROVE'
-              ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-              : 'opacity-95 hover:opacity-100'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider">DISETUJUI</span>
-            <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white">{stats.approved}</div>
-          <p className="text-xs text-white/90 mt-1">Mitra resmi aktif</p>
-        </div>
-
-        {/* Card 3: DITOLAK (Merah / Rose) */}
-        <div
-          onClick={() => setActionFilter('REJECT')}
-          className={`cursor-pointer p-4 sm:p-5 rounded-2xl shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white ${
-            actionFilter === 'REJECT'
-              ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-              : 'opacity-95 hover:opacity-100'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider">DITOLAK</span>
-            <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
-              <XCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white">{stats.rejected}</div>
-          <p className="text-xs text-white/90 mt-1">Memerlukan revisi</p>
-        </div>
-
-        {/* Card 4: DIBEKUKAN (Abu-abu / Neutral Slate) */}
-        <div
-          onClick={() => setActionFilter('SUSPEND')}
-          className={`cursor-pointer p-4 sm:p-5 rounded-2xl shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#64748B] via-[#94A3B8] to-[#CBD5E1] text-white ${
-            actionFilter === 'SUSPEND'
-              ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-              : 'opacity-95 hover:opacity-100'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider">DIBEKUKAN</span>
-            <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white">{stats.suspended}</div>
-          <p className="text-xs text-white/90 mt-1">Akses ditangguhkan</p>
-        </div>
-
-        {/* Card 5: PENDAFTARAN (Biru Ploria) */}
-        <div
-          onClick={() => setActionFilter('REGISTER')}
-          className={`cursor-pointer p-4 sm:p-5 rounded-2xl shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#1E6BFF] via-[#286EF2] to-[#60A5FA] text-white ${
-            actionFilter === 'REGISTER'
-              ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-              : 'opacity-95 hover:opacity-100'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider">PENDAFTARAN</span>
-            <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
-              <UserCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white">{stats.registered}</div>
-          <p className="text-xs text-white/90 mt-1">Calon mitra masuk</p>
-        </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {([
+          { id: 'ALL', color: 0, label: 'Total Entri Log', value: stats.total, note: 'Seluruh jejak terekam', Icon: FileText },
+          { id: 'APPROVE', color: 1, label: 'Disetujui', value: stats.approved, note: 'Mitra resmi aktif', Icon: CheckCircle2 },
+          { id: 'REJECT', color: 4, label: 'Ditolak', value: stats.rejected, note: 'Memerlukan revisi', Icon: XCircle },
+          { id: 'SUSPEND', color: 3, label: 'Dibekukan', value: stats.suspended, note: 'Akses ditangguhkan', Icon: AlertTriangle },
+          { id: 'REGISTER', color: 2, label: 'Pendaftaran', value: stats.registered, note: 'Calon mitra masuk', Icon: UserCheck },
+        ] as const).map((card, index) => (
+          <SummaryCard
+            key={card.id}
+            index={card.color}
+            Icon={card.Icon}
+            label={card.label}
+            value={card.value}
+            note={card.note}
+            active={actionFilter === card.id}
+            onClick={() => setActionFilter(card.id)}
+            className={index === 4 ? 'col-span-2 sm:col-span-1' : ''}
+          />
+        ))}
       </div>
 
       {/* Kontrol Pencarian & Filter */}

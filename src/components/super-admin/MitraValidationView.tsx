@@ -21,6 +21,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import SummaryCard from '@/components/common/SummaryCard';
 import TablePager, { TableSize, useTablePager } from '@/components/common/TablePager';
 import type { MitraAccount, MitraCategory, MitraStatus } from '@/types/superAdmin';
 
@@ -91,128 +92,25 @@ export function MitraValidationView({
 
       {/* ── 1. KPI Summary Cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {/* Total Mitra */}
-        <div
-          onClick={() => setSelectedStatusFilter('ALL')}
-          className={`cursor-pointer rounded-2xl p-4 sm:p-5 transition-all text-white shadow-sm hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#1E6BFF] via-[#286EF2] to-[#60A5FA] ${selectedStatusFilter === 'ALL'
-            ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-            : 'opacity-95 hover:opacity-100'
-            }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-              Total Mitra
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
-              <Users className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-white">{totalCount}</span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">
-              Destinasi
-            </span>
-          </div>
-        </div>
-
-        {/* Menunggu Verifikasi (Pending) */}
-        <div
-          onClick={() => setSelectedStatusFilter('PENDING')}
-          className={`cursor-pointer rounded-2xl p-4 sm:p-5 transition-all text-white shadow-sm hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#EA580C] via-[#F97316] to-[#FBBF24] ${selectedStatusFilter === 'PENDING'
-            ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-            : 'opacity-95 hover:opacity-100'
-            }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-              Menunggu Review
-            </span>
-            <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
-              <Clock className="h-4 w-4" />
-              {pendingCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-white animate-ping" />
-              )}
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-white">{pendingCount}</span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase text-white tracking-wide">
-              PENDING
-            </span>
-          </div>
-        </div>
-
-        {/* Mitra Aktif (Active) */}
-        <div
-          onClick={() => setSelectedStatusFilter('ACTIVE')}
-          className={`cursor-pointer rounded-2xl p-4 sm:p-5 transition-all text-white shadow-sm hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#059669] via-[#10B981] to-[#34D399] ${selectedStatusFilter === 'ACTIVE'
-            ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-            : 'opacity-95 hover:opacity-100'
-            }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-              Mitra Aktif
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
-              <CheckCircle2 className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-white">{activeCount}</span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase text-white tracking-wide">
-              ACTIVE
-            </span>
-          </div>
-        </div>
-
-        {/* Ditolak / Revisi (Rejected) */}
-        <div
-          onClick={() => setSelectedStatusFilter('REJECTED')}
-          className={`cursor-pointer rounded-2xl p-4 sm:p-5 transition-all text-white shadow-sm hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-br from-[#E11D48] via-[#F43F5E] to-[#FB7185] ${selectedStatusFilter === 'REJECTED'
-            ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-            : 'opacity-95 hover:opacity-100'
-            }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-              Ditolak / Revisi
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
-              <XCircle className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-white">{rejectedCount}</span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase text-white tracking-wide">
-              REJECTED
-            </span>
-          </div>
-        </div>
-
-        {/* Dibekukan (Suspended) */}
-        <div
-          onClick={() => setSelectedStatusFilter('SUSPENDED')}
-          className={`cursor-pointer rounded-2xl p-4 sm:p-5 transition-all text-white shadow-sm hover:scale-[1.02] active:scale-[0.98] col-span-2 sm:col-span-1 bg-gradient-to-br from-[#475569] via-[#64748B] to-[#94A3B8] ${selectedStatusFilter === 'SUSPENDED'
-            ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-100 shadow-md scale-[1.02]'
-            : 'opacity-95 hover:opacity-100'
-            }`}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white">
-              Dibekukan
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
-              <Power className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-white">{suspendedCount}</span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase text-white tracking-wide">
-              SUSPENDED
-            </span>
-          </div>
-        </div>
+        {([
+          { id: 'ALL', color: 0, label: 'Total Mitra', value: totalCount, note: 'Destinasi', Icon: Users },
+          { id: 'PENDING', color: 1, label: 'Menunggu Review', value: pendingCount, note: 'Pending', Icon: Clock },
+          { id: 'ACTIVE', color: 2, label: 'Mitra Aktif', value: activeCount, note: 'Active', Icon: CheckCircle2 },
+          { id: 'REJECTED', color: 4, label: 'Ditolak / Revisi', value: rejectedCount, note: 'Rejected', Icon: XCircle },
+          { id: 'SUSPENDED', color: 3, label: 'Dibekukan', value: suspendedCount, note: 'Suspended', Icon: Power },
+        ] as const).map((card, index) => (
+          <SummaryCard
+            key={card.id}
+            index={card.color}
+            Icon={card.Icon}
+            label={card.label}
+            value={card.value}
+            note={card.note}
+            active={selectedStatusFilter === card.id}
+            onClick={() => setSelectedStatusFilter(card.id)}
+            className={index === 4 ? 'col-span-2 sm:col-span-1' : ''}
+          />
+        ))}
       </div>
 
       {/* ── 2. Filter Tabs & Search Bar ── */}

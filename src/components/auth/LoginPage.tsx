@@ -32,7 +32,6 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotHelp, setShowForgotHelp] = useState(false);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
 
@@ -185,20 +184,14 @@ export default function LoginPage({ onLogin, onRegister, onShowStatus, onShowSta
               </div>
 
               <div className="flex justify-end pt-1">
+                {/* Alur lupa kata sandi disambungkan oleh tim backend. */}
                 <button
                   type="button"
-                  aria-expanded={showForgotHelp}
-                  onClick={() => setShowForgotHelp((open) => !open)}
                   className="text-[11px] font-semibold text-slate-400 hover:text-[#286EF2] transition"
                 >
                   Lupa kata sandi?
                 </button>
               </div>
-              {showForgotHelp && (
-                <Alert tone="info">
-                  Hubungi pengelola wisata Anda atau admin Xploria untuk mengatur ulang kata sandi.
-                </Alert>
-              )}
               {error && (
                 <Alert tone="error">{error}</Alert>
               )}
